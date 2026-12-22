@@ -26,6 +26,12 @@ select=(p,t,options,v,fn)=>{let l=p.appendChild(el('label','field9',t)),s=l.appe
 grid=p=>box(p,'grid9'),top=p=>box(p,'row9'),norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),all=keys(items).sort((a,b)=>items[a].n.localeCompare(items[b].n)),index=all.map(k=>[k,norm(items[k].n),norm(k)]),
 find=q=>{let s=norm(q);return !s?all:index.filter(([k,n,i])=>n.includes(s)||i.includes(s)).sort((a,b)=>rank(a)-rank(b)).map(a=>a[0]);function rank([k,n,i]){return k===q||n===s?0:i===s?1:n.startsWith(s)?2:3}},
 tier=a=>{let e=el('small','tier9',a.tier?.replaceAll('_',' ')||a.category||'');e.style.color=({LEGENDARY:'#ffc044',EPIC:'#de90ff',RARE:'#7ebaff',UNCOMMON:'#79eb95',MYTHIC:'#ff87e0',DIVINE:'#6ff'})[a.tier]||'#ddd';return e};
+// Library ids of a pet end in its rarity: SNAIL;0 is common, SNAIL;4 is legendary.
+const petId=k=>/;\d$/.test(k)&&/ Pet$/.test(items[k].n)?k.slice(0,-2):null,pets={};
+for(let k of keys(items).sort()){let id=petId(k);if(id){(pets[id]??=[]).push(k);items[k].tier??=RARITIES[k.at(-1)]?.toUpperCase()}}
+const petNamed=Object.fromEntries(entries(pets).map(([id,a])=>[items[a[0]].n,id])),
+// One entry per pet, at its first position: the pasted ID, or else the highest rarity among the ids given.
+onePet=(ids,q)=>{let has=new Set(ids),seen=new Set;return ids.flatMap(k=>{let id=petId(k);if(!id)return [k];if(seen.has(id))return [];seen.add(id);return [petId(q in items?q:'')===id&&has.has(q)?q:pets[id].filter(x=>has.has(x)).pop()]})};
 let route={},stack=[],qtext='',category='',rarity='',limit=40;
 function go(k,id='',back=false){if(!back){if(page==='v7'&&v7Page==='atlas')stack.push({...route,y:scrollY});else stack=[]}route={k,id};v7Go('atlas');window.scrollTo(0,0)}
 function previous(){let r=stack.pop();if(!r)return $('s78-home').click();go(r.k,r.id,true);window.scrollTo(0,r.y)}
@@ -39,20 +45,23 @@ function search(i,out,full=false){
  let pos=-1;
  function update(){let q=i.value.trim();out.replaceChildren();pos=-1;if(full){qtext=i.value;limit=40;return catalogue(out)}if(!q)return;
  let s=norm(q);if(!s)return;for(let k of keys(names))if(norm(label(k)).includes(s)||k==='CATACOMBS'&&'dungeoneering'.includes(s))card(out,k);
- let legacy=v7Find(q),hits=find(q);
- for(let k of hits.slice(0,6))item(out,k);
+ let legacy=v7Find(q),hits=onePet(find(q),q),shown=hits.slice(0,6);
+ legacy=legacy.filter(n=>{let id=petNamed[petOf26(n)+' Pet'];if(id&&!shown.some(k=>petId(k)===id))shown.push(pets[id].at(-1));return !id});
+ for(let k of shown)item(out,k);
  for(let n of legacy.slice(0,8)){let b=button(out,'',()=>v7Detail(n),'tile9');b.append(itemIcon(n),el('span','',n),small('Mining'))}
  for(let m of mobFind(q).slice(0,4))out.append(mobCard(m,'v7-result'));
  button(out,'All matches in library · '+fmt(hits.length),()=>{qtext=q;rarity=category='';limit=40;go('index')})
  }
  i.oninput=update;i.onkeydown=e=>{let rows=out.querySelectorAll('button');if(e.key==='Escape'){i.value='';update();return}if(!rows.length)return;if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();rows[pos]?.classList.remove('focus9');pos=(pos+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length;rows[pos].classList.add('focus9');rows[pos].scrollIntoView({block:'nearest'})}if(e.key==='Enter'||!full&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();rows[Math.max(pos,0)].click()}}
 }
-function catalogue(out){let ids=find(qtext).filter(k=>(!category||items[k].category===category)&&(!rarity||items[k].tier===rarity));out.replaceChildren(small(fmt(ids.length)+' results · names and internal IDs'));let g=grid(out);ids.slice(0,limit).forEach(k=>item(g,k));if(limit<ids.length)button(out,'Show 40 more',()=>{limit+=40;catalogue(out)})}
+function catalogue(out){let ids=onePet(find(qtext).filter(k=>(!category||items[k].category===category)&&(!rarity||items[k].tier===rarity)),qtext);out.replaceChildren(small(fmt(ids.length)+' results · names and internal IDs'));let g=grid(out);ids.slice(0,limit).forEach(k=>item(g,k));if(limit<ids.length)button(out,'Show 40 more',()=>{limit+=40;catalogue(out)})}
 function library(){let p=box(view),i=p.appendChild(el('input','search'));i.placeholder='Find an item or paste its ID';i.value=qtext;let filters=top(p),out=box(p,'results9');for(let x of ['category','tier'])select(filters,x==='tier'?'Rarity':'Type',{'':'All',...Object.fromEntries([...new Set(all.map(k=>items[k][x]).filter(Boolean))].sort().map(v=>[v,label(v)]))},x==='tier'?rarity:category,v=>{if(x==='tier')rarity=v;else category=v;limit=40;catalogue(out)});search(i,out,true);catalogue(out)}
 function pretty(v){if(v===null)return '—';if(typeof v==='number')return fmt(v);if(typeof v!=='object')return clean(v).replaceAll('_',' ');return Array.isArray(v)?v.map(pretty).join(' · '):entries(v).map(([k,x])=>label(k)+' → '+pretty(x)).join('  /  ')}
 function detail(k){let a=items[k],p=box(view),head=top(p);head.append(pic(k),tier(a),small(k));pin(head,k);
  if(k.endsWith('_NPC')&&!a.offers&&!a.l.length)p.append(small('No shop offers are listed for this NPC.'));if(a.category)p.append(small(label(a.category)));if(a.l.length)p.append(el('p','lore9',a.l.join('\n')));if(a.hint)p.append(small(a.hint));
- if(D[a.n])button(p,'Mining planner  →  '+a.n,()=>{state.selected=a.n;page='recipe';render()});
+ let same=pets[petId(k)]||[],plan=[a.n,a.n+' — '+label(a.tier||'').toLowerCase().replace(/^./,x=>x.toUpperCase())].find(n=>D[n]);
+ if(plan)button(p,'Mining planner  →  '+plan,()=>{state.selected=plan;page='recipe';render()});
+ if(same.length>1){let r=box(view);p.before(r);title(r,'Rarities');let g=grid(r);for(let x of same){let b=item(g,x);b.onclick=()=>go('item',x,true);if(x===k){b.classList.add('active');b.setAttribute('aria-current','true')}}}
  for(let [key,v] of entries(a))if(!['tier','category','l','n','hint','m','routes','use','offers','loot'].includes(key)&&pretty(v)){let d=fold(p,label(key).replace(/^./,x=>x.toUpperCase()));if(typeof v==='object'&&!Array.isArray(v))table(d,entries(v).map(([n,x])=>[label(n),pretty(x)]).map((r,i)=>r).reduce((a,r)=>[...a,r],[['Property','Value']]));else d.append(el('p','',pretty(v)))}
  if(a.offers){let c=box(view);title(c,'Shop inventory');c.append(small('Select an item for prices and ingredients.'));let g=grid(c);for(let id of new Set(a.offers))item(g,id)}
  if(a.loot){let c=box(view);title(c,'Recorded drops');for(let [id,ch] of a.loot){let line=top(c);item(line,id);if(ch)line.append(small(ch))}}

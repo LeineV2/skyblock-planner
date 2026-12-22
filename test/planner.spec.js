@@ -51,3 +51,53 @@ test('progress is still there after a restart', async ({}, info) => {
   expect(await second.page.evaluate(() => state.pins)).toEqual(pins);
   await second.app.close();
 });
+
+test('search shows each pet once and its page lists every rarity', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  const results = page.locator('#v7matches');
+  const pet = results.locator('button', { hasText: 'Snail Pet' });
+  await page.locator('#v7query').fill('snail');
+  await expect(pet).toHaveCount(1);
+  await expect(pet).toContainText('LEGENDARY');
+
+  // The library page lists all five rarities and opens the one that is picked.
+  await pet.click();
+  const rarities = page.locator('#v7View section').filter({ has: page.locator('h2', { hasText: 'Rarities' }) }).locator('button');
+  await expect(rarities).toHaveCount(5);
+  await rarities.filter({ hasText: /PetRARE$/ }).click();
+  await expect(page.locator('#v7View .active')).toHaveText('Snail PetRARE');
+
+  // So does the recipe page behind the sidebar search.
+  await page.locator('#search').evaluate((input) => { input.value = 'snail'; input.oninput(); });
+  const recipe = page.locator('#nav button', { hasText: 'Snail Pet' });
+  await expect(recipe).toHaveCount(1);
+  await recipe.evaluate((button) => button.click());
+  await expect(page.locator('#petRarities button')).toHaveCount(5);
+  await page.locator('#petRarities button', { hasText: 'Epic' }).click();
+  await expect(page.locator('#title')).toHaveText('Snail Pet — Epic');
+
+  // No search finds the same pet twice, a pasted ID keeps its rarity, and other items are untouched.
+  const found = await page.evaluate(() => {
+    const query = document.querySelector('#v7query');
+    const names = (text) => {
+      query.value = text;
+      query.oninput();
+      return [...document.querySelectorAll('#v7matches button')].map((button) => button.textContent);
+    };
+    const pets = [...new Set(Object.values(GUIDES_DB.items).map((item) => item.n).filter((n) => / Pet$/.test(n)))];
+    return {
+      count: pets.length,
+      wrong: pets.filter((n) => names(n).filter((text) => text.startsWith(n) && !text.includes('Blueprint')).length !== 1),
+      id: names('SNAIL;2')[0],
+      blueprint: names('Gold Golem Pet Blueprint')[0],
+      perk: v7Find('mole'),
+    };
+  });
+  expect(found.count).toBeGreaterThan(70);
+  expect(found.wrong).toEqual([]);
+  expect(found.id).toBe('Snail PetRARE');
+  expect(found.blueprint).toContain('Blueprint');
+  expect(found.perk).toContain('Mole');
+  expect(errors).toEqual([]);
+  await app.close();
+});
