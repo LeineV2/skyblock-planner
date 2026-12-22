@@ -19,7 +19,7 @@ Versions up to 9.0.11 updated in another way that Windows could block. If you ha
 
 ## Themes
 
-The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass makes the whole window see-through, so your wallpaper and whatever else is behind the planner shows. Its **Opacity** slider goes from almost clear to solid.
+The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass makes the whole window see-through, so your wallpaper and whatever else is behind the planner shows. Its **Opacity** slider goes from almost clear to solid. The **color wheel** below it sets the color of the glass: around the wheel for the color, further out for a stronger one.
 
 - Switching to or from Glass opens a new window at the same place, because Windows can't make an open window see-through.
 - What is behind the window can't be blurred.

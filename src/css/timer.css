@@ -1,7 +1,7 @@
 /* The timer overlay. It is its own small window, so it doesn't load the planner's styles. */
 :root{--accent:#ff8b38;--on-accent:#1a1009;--tint:#ff8b38;--text:#f1f1f3;--muted:#a5a5ad;--edge:#434348}
 html[data-mp-theme=burgundy]{--accent:#7d1237;--on-accent:#f1f1f3;--tint:#e29ab3}
-html[data-mp-theme=glass]{--accent:#8fd3ff;--on-accent:#08131f;--tint:#a9ddff;--muted:#cbd5e3;--edge:#ffffff4d}
+html[data-mp-theme=glass]{--accent:var(--glass-accent);--on-accent:#08131f;--tint:var(--glass-tint);--muted:#cbd5e3;--edge:#ffffff4d}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none}
 body{font:600 13px/1 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text)}
@@ -20,7 +20,7 @@ button:hover{border-color:var(--tint)}
 .progress{position:absolute;inset:auto 0 0;height:4px;background:#2b2b30}
 #left{height:100%;background:var(--tint)}
 .done{animation:done .8s steps(2,jump-none) infinite}
-html[data-mp-theme=glass] #timer{background:linear-gradient(135deg,#ffffff24,#ffffff05 50%,#ffffff17),rgb(13 18 28/max(.45,var(--glass)));box-shadow:inset 0 1px #ffffff52;text-shadow:0 1px 2px #000b}
+html[data-mp-theme=glass] #timer{background:linear-gradient(135deg,#ffffff24,#ffffff05 50%,#ffffff17),rgb(from var(--glass-pane) r g b/max(.45,var(--glass)));box-shadow:inset 0 1px #ffffff52;text-shadow:0 1px 2px #000b}
 html[data-mp-theme=glass] #timer.done{background:none}
 html[data-mp-theme=glass] :is(button:not(#toggle),.progress){background:#ffffff1f}html[data-mp-theme=glass] #toggle{text-shadow:none}
 @keyframes done{from{background:#141416e6}to{background:#a3261ff2}}

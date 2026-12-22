@@ -72,6 +72,43 @@ test('Glass keeps the opened page, the progress and the timer, and is remembered
   await app.close();
 });
 
+test('the color wheel tints the glass, also in an open timer, and is remembered', async ({}, info) => {
+  const profile = info.outputPath('profile');
+  let { app, page } = await open(profile);
+  await page.evaluate(() => { state.notifications = { on: false }; save(); });
+  page = await choose(app, page, 'glass');
+  const [timer] = await Promise.all([app.waitForEvent('window'), page.locator('#timerButton').click()]);
+  await timer.waitForLoadState('load');
+  const accent = (target) => target.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--glass-accent'));
+  const standard = await accent(page);
+  await page.locator('#settings summary').click();
+  const wheel = page.locator('#glassWheel');
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Default color');
+
+  // Dragging to the right edge, and past it, is the full color a quarter around the wheel.
+  const box = await wheel.boundingBox();
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + box.width, middle.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Hue 90°, strength 100%');
+  const chosen = await accent(page);
+  expect(chosen).not.toBe(standard);
+  await expect.poll(() => accent(timer)).toBe(chosen);
+  await wheel.press('ArrowRight');
+  await wheel.press('ArrowDown');
+  await expect(wheel).toHaveAttribute('aria-valuetext', 'Hue 95°, strength 95%');
+  await app.close();
+
+  ({ app, page } = await open(profile));
+  await page.locator('#settings summary').click();
+  await expect(page.locator('#glassWheel')).toHaveAttribute('aria-valuetext', 'Hue 95°, strength 95%');
+  await page.locator('#glassColorReset').click();
+  expect(await accent(page)).toBe(standard);
+  await app.close();
+});
+
 test('the screen behind a Glass window shows through it', async ({}, info) => {
   test.skip(process.platform !== 'win32', 'Needs a desktop that blends windows');
   let { app, page } = await open(info.outputPath('profile'));
