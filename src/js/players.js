@@ -18,6 +18,7 @@ const playerInspector = (() => {
     'server-busy': 'The planner’s player server is busy. Try again in a few minutes, or use your own Hypixel API key.',
     'server-down': 'The planner’s player server does not answer right now. Try again later, or use your own Hypixel API key.',
     'hypixel-down': 'Hypixel’s API has a problem right now. Try again later.',
+    'proxy-busy': 'Hypixel’s limit for the player service is reached right now. Try again in a minute, or use your own Hypixel API key.',
     'proxy-down': 'The player service does not answer right now. Try again later, or use your own Hypixel API key.',
     'mojang-busy': 'Too many name searches. Try again in a minute.',
     'mojang-down': 'Mojang’s name search has a problem right now. Try again later.',
@@ -73,7 +74,7 @@ const playerInspector = (() => {
       }
     } else {
       error = result.code;
-      if (['bad-key', 'no-key', 'server-busy', 'server-down', 'proxy-down'].includes(error)) keyOpen = true;
+      if (['bad-key', 'no-key', 'server-busy', 'server-down', 'proxy-down', 'proxy-busy'].includes(error)) keyOpen = true;
     }
     refreshPage();
     if (error === 'no-key' && onPage()) view.querySelector('.player-key input')?.focus();
