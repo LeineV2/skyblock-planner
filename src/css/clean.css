@@ -29,6 +29,7 @@ main>*{width:100%}
 #v7matches .skill9 strong{font-size:14px}
 #updateButton{flex:none;height:38px;padding:0 14px;font-size:13px;white-space:nowrap}
 #updateButton.update-ready{color:var(--on-accent)}
+body .top #timerButton[aria-pressed=true]{border-color:var(--accent);color:var(--tint)}
 #settings{position:relative;flex:none}#settings summary{list-style:none}#settings summary::-webkit-details-marker{display:none}
 .settings-menu{position:absolute;right:0;top:calc(100% + 8px);width:264px;padding:12px;display:grid;gap:4px;background:var(--surface-1);border:1px solid var(--edge-strong);border-radius:var(--radius);box-shadow:0 18px 44px #000a}
 .settings-menu .eyebrow{padding:4px 10px}.settings-menu .eyebrow:not(:first-child){margin-top:8px;padding-top:12px;border-top:1px solid var(--edge)}
