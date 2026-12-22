@@ -33,6 +33,14 @@ The clock button at the top right opens a small timer that stays on top of the g
 - Minecraft has to run in a window or in borderless fullscreen. Nothing can show on top of its exclusive fullscreen.
 - The game holds the mouse while you play, so open the chat or your inventory to use the timer.
 
+## Notifications
+
+Open **Notifications** in the settings menu to get a pop-up before an event starts. Every event has its own switch, and you choose how long before the start it shows and whether it makes a sound.
+
+- The pop-up stays on top of the game under the same conditions as the timer overlay. It never takes the keyboard from the game.
+- The planner has to be open, but it can be minimized.
+- Fishing Festival and Stock Exchange only show up while the mayor or minister has that perk, so they need an internet connection.
+
 ## Player inspector
 
 **Player inspector** in the sidebar shows any player by Minecraft name: skills, Slayers, dungeons, networth, bank, armor, inventory, ender chest, backpacks, bags and pets. Click **Mark player** to open someone with one click next time.
@@ -47,7 +55,7 @@ The clock button at the top right opens a small timer that stays on top of the g
 | --- | --- |
 | `src/index.html`, `src/css`, `src/js` | The planner's page, styles and code |
 | `src/data` | Recipes, items, mobs, guides and icons |
-| `app` | The Windows window (`main.js`), the player data (`players.js`), the timer overlay (`timer.js`) and the updater (`updater.js`, `boot.js`) |
+| `app` | The Windows window (`main.js`), the player data (`players.js`), the timer overlay (`timer.js`), the event pop-ups (`notifications.js`) and the updater (`updater.js`, `boot.js`) |
 
 You need [Node.js](https://nodejs.org) 22.12 or newer:
 

@@ -1,0 +1,12 @@
+/* The event pop-ups. They are their own small window, so they don't load the planner's styles. */
+:root{--tint:#ff8b38;--text:#f1f1f3;--muted:#a5a5ad;--edge:#434348}
+html[data-mp-theme=burgundy]{--tint:#e29ab3}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none}
+body{font:14px/1.35 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text)}
+.note{position:relative;display:grid;align-content:center;gap:2px;height:68px;margin-bottom:8px;padding:0 44px 0 18px;border:1px solid var(--edge);border-left:4px solid var(--tint);border-radius:12px;background:#141416f2}
+.note strong,.note span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.note strong{font-size:15px;font-weight:650}
+.note span{color:var(--muted);font-variant-numeric:tabular-nums}
+.note button{position:absolute;top:18px;right:8px;width:30px;height:30px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:20px;line-height:1;cursor:pointer}
+.note button:hover{background:#ffffff1c;color:var(--text)}
