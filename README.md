@@ -22,6 +22,10 @@ Right-click any item in the planner and choose **Track value**. The tracker show
 - Live prices only load while the tracker is open, because the Auction House alone is about 60 MB. The app reads all of it when you open the tracker and every 10 minutes after that, and only the changes in between.
 - Hypixel only publishes the auction sales of the last minute. "Sold for" therefore covers the sales of the last 7 days that happened while the app was open.
 
+## Kat pet care
+
+**Kat pet care** in the sidebar lists what Kat needs to upgrade each pet, with the pet's stats at level 1 and level 100 and its bonus effects. The page of a pet shows the same for that pet.
+
 ## Change the planner
 
 | Folder | What's in it |

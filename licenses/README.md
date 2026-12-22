@@ -13,6 +13,7 @@ Offline pet icons from Hypixel SkyBlock Wiki contributors, https://hypixelskyblo
 Item and tier metadata via NEU. Essence and item artwork from the Hypixel SkyBlock Wiki, Minecraft Wiki and Minecraft textures. Skull renders via mc-heads.net using the item texture identifiers. Non-item entries may use category symbols.  
   
 Item library icons (`src/data/library-icons.js`), snapshot 22 December 2026: item images from the Hypixel SkyBlock Wiki, https://hypixelskyblock.minecraft.wiki/ ; heads and dyed armour drawn from the skins on https://textures.minecraft.net/ and Minecraft item textures.  
+Kat's upgrade costs, pet stats and pet abilities (`src/data/kat.js`) from Module:Pet/Data, https://hypixelskyblock.minecraft.wiki/w/Kat and the pet pages of the same wiki, 22 December 2026, CC BY-SA 4.0.  
 Mining mob levels, health, damage and drops (`src/data/mobs.js`) from the mob pages of the same wiki, 22 December 2026.  
   
 New snapshot: https://api.hypixel.net/v2/resources/skyblock/ (items, skills, collections, election)  

@@ -122,7 +122,7 @@ const oldRender=render;render=function(){if(quick.parentNode!==park)park.append(
 let side=$('sidebar'),home=$('homeView'),nav9=el('div');nav9.id='skills9';$('homeNav').after(nav9);
 function navbutton(k,n,img,f){let b=button(nav9,'',f||(()=>go(k)),'side9');b.dataset.skill=k;b.append(pic(img||k),el('span','',n||label(k)));return b}
 const group=t=>nav9.append(el('div','eyebrow',t)),fill=(b,img,n)=>{b.replaceChildren(pic(img),el('span','',n));return b};
-navbutton('index','Item library','book');navbutton('calendar','Event calendar','clock_00',()=>v7Go('calendar'));navbutton('pinned','Pinned','map',()=>v7Go('pinned'));navbutton('values','Item value tracker','gold_ingot',()=>v7Go('values'));
+navbutton('index','Item library','book');navbutton('calendar','Event calendar','clock_00',()=>v7Go('calendar'));navbutton('pinned','Pinned','map',()=>v7Go('pinned'));navbutton('kat','Kat pet care','KAT_FLOWER',()=>v7Go('kat'));navbutton('values','Item value tracker','gold_ingot',()=>v7Go('values'));
 group('Mining tools');
 let recipes=el('details');recipes.id='recipes9';fill(recipes.appendChild(el('summary','side9')),'crafting_table_front','Recipes');recipes.append($('search'),$('nav'),$('navCount'));
 nav9.append($('hotmNav'),$('nucleusNav'),$('trailsMenu'),recipes);
