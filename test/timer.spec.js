@@ -58,7 +58,8 @@ test('scrolling changes the time, before and while the timer runs', async ({}, i
   // Closing it from the overlay releases the button, and the time is still there next time.
   await scroll(timer, 60, -100);
   await expect.poll(() => time(timer)).toBe('0:06:00');
-  await Promise.all([timer.waitForEvent('close'), timer.locator('#close').click()]);
+  // The window can be gone before Playwright finishes the click, so only its closing counts.
+  await Promise.all([timer.waitForEvent('close'), timer.locator('#close').click().catch(() => {})]);
   await expect(page.locator('#timerButton')).toHaveAttribute('aria-pressed', 'false');
   timer = await openTimer(app, page);
   expect(await time(timer)).toBe('0:06:00');
