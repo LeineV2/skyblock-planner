@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+# Releases must come out in order, so runs on main wait for each other.
+concurrency:
+  group: build-${{ github.ref }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Every build gets a higher version than the last: major.minor from package.json plus the run number.
+      - name: Set version
+        shell: bash
+        run: |
+          base=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
+          echo "VERSION=$base.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Build installer
+        run: npm run dist -- -c.extraMetadata.version=$env:VERSION
+
+      - name: Build an older version for the update test
+        run: npm run dist -- -c.extraMetadata.version=0.0.1 -c.directories.output=dist-old
+
+      - name: Test install and update
+        run: ./test/update.ps1 -OldInstaller (Resolve-Path dist-old/*.exe) -NewDist (Resolve-Path dist) -NewVersion $env:VERSION
+
+      # Without latest.yml or the blockmap the updater can't work, so the three always go out together.
+      - name: Publish release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" dist/*.exe dist/*.exe.blockmap dist/latest.yml --target "$GITHUB_SHA" --title "SkyBlock Planner $VERSION" --generate-notes

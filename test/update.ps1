@@ -1,0 +1,41 @@
+# Installs one build, serves a newer one locally, and checks that closing the app updates it.
+# Only for CI: it installs the app for the current user.
+param([Parameter(Mandatory)][string]$OldInstaller, [Parameter(Mandatory)][string]$NewDist, [Parameter(Mandatory)][string]$NewVersion)
+$ErrorActionPreference = 'Stop'
+
+function Wait-Until([string]$What, [int]$Seconds, [scriptblock]$Check) {
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  while (-not (& $Check)) {
+    if ((Get-Date) -gt $deadline) { throw "Timed out waiting for: $What" }
+    Start-Sleep -Milliseconds 500
+  }
+  Write-Host "OK: $What"
+}
+
+Start-Process $OldInstaller -ArgumentList '/S' -Wait
+$dir = "$env:LOCALAPPDATA\Programs\skyblock-planner"
+$exe = "$dir\SkyBlock Planner.exe"
+Wait-Until 'old version installed' 60 { Test-Path $exe }
+Write-Host "Installed $((Get-Item $exe).VersionInfo.ProductVersion)"
+
+$env:PLANNER_EXE = $exe
+npx playwright test --trace off
+if ($LASTEXITCODE) { throw 'Tests failed against the installed app' }
+
+$config = "$dir\resources\app-update.yml"
+$cacheName = (Select-String -Path $config -Pattern '^updaterCacheDirName: (.+)$').Matches[0].Groups[1].Value
+Set-Content $config "provider: generic`nurl: http://127.0.0.1:8123`nupdaterCacheDirName: $cacheName"
+$server = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--bind', '127.0.0.1', '--directory', $NewDist -PassThru
+try {
+  Start-Process $exe
+  $pending = "$env:LOCALAPPDATA\$cacheName\pending"
+  Wait-Until 'update downloaded' 180 { Test-Path "$pending\update-info.json" }
+  Start-Sleep -Seconds 3
+  # Close the window the way a user does, so the update installs on quit.
+  Get-Process 'SkyBlock Planner' | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [void]$_.CloseMainWindow() }
+  Wait-Until "updated to $NewVersion" 180 {
+    (Test-Path $exe) -and (Get-Item $exe).VersionInfo.ProductVersion -like "$NewVersion*"
+  }
+} finally {
+  Stop-Process $server
+}
