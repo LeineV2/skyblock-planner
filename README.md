@@ -26,6 +26,13 @@ Right-click any item in the planner and choose **Track value**. The tracker show
 
 **Kat pet care** in the sidebar lists what Kat needs to upgrade each pet, with the pet's stats at level 1 and level 100 and its bonus effects. The page of a pet shows the same for that pet.
 
+## Timer overlay
+
+The clock button at the top right opens a small timer that stays on top of the game. Scroll over the hours, minutes or seconds to change them, also while the timer runs. Drag it by the dots on its left edge.
+
+- Minecraft has to run in a window or in borderless fullscreen. Nothing can show on top of its exclusive fullscreen.
+- The game holds the mouse while you play, so open the chat or your inventory to use the timer.
+
 ## Player inspector
 
 **Player inspector** in the sidebar shows any player by Minecraft name: skills, Slayers, dungeons, networth, bank, armor, inventory, ender chest, backpacks, bags and pets. Click **Mark player** to open someone with one click next time.
@@ -40,7 +47,7 @@ Right-click any item in the planner and choose **Track value**. The tracker show
 | --- | --- |
 | `src/index.html`, `src/css`, `src/js` | The planner's page, styles and code |
 | `src/data` | Recipes, items, mobs, guides and icons |
-| `app` | The Windows window (`main.js`), the player data (`players.js`) and the updater (`updater.js`, `boot.js`) |
+| `app` | The Windows window (`main.js`), the player data (`players.js`), the timer overlay (`timer.js`) and the updater (`updater.js`, `boot.js`) |
 
 You need [Node.js](https://nodejs.org) 22.12 or newer:
 

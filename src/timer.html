@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkyBlock Planner Timer</title>
+<script src="js/theme-init.js"></script>
+<link rel="stylesheet" href="css/timer.css">
+</head>
+<body>
+<div id="timer">
+<div class="grip" title="Drag to move"></div>
+<div class="time" title="Scroll to change the time">
+<span data-unit="3600">0</span><i>:</i><span data-unit="60">05</span><i>:</i><span data-unit="1">00</span>
+</div>
+<div class="buttons">
+<button id="toggle">Start</button>
+<button id="reset">Reset</button>
+<button id="close" aria-label="Close timer" title="Close timer">×</button>
+</div>
+<div class="progress"><div id="left"></div></div>
+</div>
+<script src="js/timer.js"></script>
+</body>
+</html>

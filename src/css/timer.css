@@ -1,0 +1,22 @@
+/* The timer overlay. It is its own small window, so it doesn't load the planner's styles. */
+:root{--accent:#ff8b38;--on-accent:#1a1009;--tint:#ff8b38;--text:#f1f1f3;--muted:#a5a5ad;--edge:#434348}
+html[data-mp-theme=burgundy]{--accent:#7d1237;--on-accent:#f1f1f3;--tint:#e29ab3}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none}
+body{font:600 13px/1 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text)}
+#timer{position:relative;height:100%;padding:8px 12px 14px 28px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--edge);border-radius:12px;background:#141416e6;overflow:hidden}
+.grip{position:absolute;inset:0 auto 0 0;width:22px;-webkit-app-region:drag;background:radial-gradient(circle,var(--muted) 1.3px,transparent 1.6px) 0 0/6px 6px;background-clip:content-box;padding:38px 5px}
+.time{display:flex;align-items:center;font-size:42px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.time span{flex:1;padding:4px 0;border-radius:8px;text-align:center;cursor:ns-resize}
+.time span:hover{background:#ffffff1c;color:var(--tint)}
+.time i{font-style:normal;color:var(--muted);translate:0 -3px}
+.buttons{display:flex;gap:6px}
+button{height:30px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;background:#2a2a2e;color:var(--text);font:inherit;cursor:pointer}
+button:hover{border-color:var(--tint)}
+#toggle{flex:1;border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+#toggle:disabled{opacity:.45;cursor:default}
+#close{width:30px;padding:0;font-size:18px;font-weight:400}
+.progress{position:absolute;inset:auto 0 0;height:4px;background:#2b2b30}
+#left{height:100%;background:var(--tint)}
+.done{animation:done .8s steps(2,jump-none) infinite}
+@keyframes done{from{background:#141416e6}to{background:#a3261ff2}}
