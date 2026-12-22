@@ -12,7 +12,7 @@ const playerInspector = (() => {
   };
   const TIER_COLORS = { COMMON: 'f', UNCOMMON: 'a', RARE: '9', EPIC: '5', LEGENDARY: '6', MYTHIC: 'd', DIVINE: 'b' };
   const ERRORS = {
-    'no-key': 'Add your Hypixel API key first.',
+    'no-key': 'No player can be shown yet, because the planner has no Hypixel API key. Paste yours below and the player opens by itself.',
     'bad-key': 'Hypixel does not accept this API key. It may have expired. Add a new one.',
     busy: 'Hypixel’s limit for this key is reached. Try again in a few minutes.',
     'server-busy': 'The planner’s player server is busy. Try again in a few minutes, or use your own Hypixel API key.',
@@ -75,6 +75,7 @@ const playerInspector = (() => {
       if (['bad-key', 'no-key', 'server-busy', 'server-down'].includes(error)) keyOpen = true;
     }
     refreshPage();
+    if (error === 'no-key' && onPage()) view.querySelector('.player-key input')?.focus();
   }
 
   // Opens a player as a new page, so that the back button returns to the one before.
@@ -690,12 +691,12 @@ const playerInspector = (() => {
 
     const parts = [head, form, markedPlayers()];
     if (!api) parts.push(el('p', 'panel', 'The player inspector only works in the Windows app.'));
-    else if ((hasKey === false && needsKey) || (hasKey !== null && keyOpen)) parts.push(keyPanel());
-    if (error && !(error === 'no-key' && hasKey === false)) {
+    if (error) {
       const message = el('p', 'panel player-error', ERRORS[error] || ERRORS.unknown);
       message.setAttribute('role', 'alert');
       parts.push(message);
     }
+    if (api && ((hasKey === false && needsKey) || (hasKey !== null && keyOpen))) parts.push(keyPanel());
     if (loading) {
       const status = el('p', 'small', 'Loading the player…');
       status.setAttribute('role', 'status');
