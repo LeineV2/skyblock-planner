@@ -58,7 +58,8 @@ test('scrolling changes the time, before and while the timer runs', async ({}, i
   // Closing it from the overlay releases the button, and the time is still there next time.
   await scroll(timer, 60, -100);
   await expect.poll(() => time(timer)).toBe('0:06:00');
-  await Promise.all([timer.waitForEvent('close'), timer.locator('#close').click()]);
+  // The window can be gone before Playwright finishes the click, so only its closing counts.
+  await Promise.all([timer.waitForEvent('close'), timer.locator('#close').click().catch(() => {})]);
   await expect(page.locator('#timerButton')).toHaveAttribute('aria-pressed', 'false');
   timer = await openTimer(app, page);
   expect(await time(timer)).toBe('0:06:00');
@@ -70,6 +71,10 @@ test('the overlay stays on top, rings at zero and closes with the planner', asyn
   const timer = await openTimer(app, page);
   const overlay = await app.browserWindow(timer);
   expect(await overlay.evaluate((window) => [window.isAlwaysOnTop(), window.isFocusable()])).toEqual([true, false]);
+  if (process.platform === 'win32') {
+    const priority = () => overlay.evaluate((window) => process.getBuiltinModule('node:os').getPriority(window.webContents.getOSProcessId()));
+    await expect.poll(priority).toBe(-7); // Above normal.
+  }
 
   await scroll(timer, 60, 500);
   await expect.poll(() => time(timer)).toBe('0:00:00');
@@ -85,4 +90,29 @@ test('the overlay stays on top, rings at zero and closes with the planner', asyn
   const quit = app.waitForEvent('close');
   await (await app.browserWindow(page)).evaluate((window) => window.close());
   await quit;
+});
+
+test('every second shows while another fullscreen window is focused', async ({}, info) => {
+  const { app, page } = await open(info.outputPath('profile'));
+  const timer = await openTimer(app, page);
+  await timer.locator('#toggle').click();
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const game = new BrowserWindow({ fullscreen: true, backgroundColor: '#204020' });
+    await game.loadURL('about:blank');
+    game.focus();
+  });
+  // Counts what gets drawn, not only what the timer calculates.
+  const drawn = await timer.evaluate(() => new Promise((done) => {
+    const seen = [];
+    const end = performance.now() + 6500;
+    requestAnimationFrame(function frame() {
+      const second = Number(document.querySelector('[data-unit="1"]').textContent);
+      if (seen.at(-1) !== second) seen.push(second);
+      if (performance.now() < end) requestAnimationFrame(frame);
+      else done(seen);
+    });
+  }));
+  expect(drawn.length).toBeGreaterThanOrEqual(6);
+  drawn.slice(1).forEach((second, i) => expect((drawn[i] - second + 60) % 60).toBe(1));
+  await app.close();
 });
