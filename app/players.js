@@ -1,10 +1,12 @@
 // Loads SkyBlock players for src/js/players.js: their profiles, items and networth.
-// Hypixel wants an API key for this. It stays in this file and on this PC, and is only sent to Hypixel.
+// Hypixel wants an API key for this. The planner's own server (see server/) has one. Without that server,
+// people use their own key, which stays in this file and on this PC and is only sent to Hypixel.
 const { app, ipcMain, net, safeStorage } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const TEST_SERVER = process.env.PLANNER_PLAYERS_URL; // Stands in for every host below.
+const SERVER = process.env.PLANNER_PLAYER_SERVER ?? ''; // Its address, like https://name.vercel.app. Empty: there is none.
 const PRICES = 'https://raw.githubusercontent.com/SkyHelperBot/Prices/main/pricesV2.json';
 const FRESH = 2 * 60_000; // Hypixel asks apps to keep answers for a while instead of asking again.
 
@@ -68,6 +70,29 @@ async function hypixel(route, withKey = readKey()) {
   if (response.status === 429) throw new PlayerError('busy');
   if (!response.ok) throw new PlayerError('hypixel-down');
   return response.json();
+}
+
+async function fromServer(query) {
+  const target = new URL(`/api/player?${new URLSearchParams(query)}`, SERVER);
+  let response;
+  try {
+    response = await net.fetch(target.toString(), { cache: 'no-store', signal: AbortSignal.timeout(25_000) });
+  } catch {
+    throw new PlayerError('server-down');
+  }
+  if (!response.ok) throw new PlayerError(response.status === 429 ? 'server-busy' : 'server-down');
+  return response.json();
+}
+
+// Asks the server, or Hypixel if the server can't answer and there is a key on this PC.
+async function load(query, route) {
+  if (!SERVER) return hypixel(route);
+  try {
+    return await fromServer(query);
+  } catch (error) {
+    if (!readKey()) throw error;
+    return hypixel(route);
+  }
 }
 
 // ---- Networth ----
@@ -284,19 +309,22 @@ const known = new Map(); // Player names in lower case to players, so that openi
 
 // name: a Minecraft name or a uuid. profileId: null opens the profile the player last played on.
 async function loadPlayer(name, profileId, refresh) {
-  if (!readKey()) throw new PlayerError('no-key');
+  if (!SERVER && !readKey()) throw new PlayerError('no-key');
   const search = String(name).trim().toLowerCase();
   const player = known.get(search) || (await findPlayer(search));
   known.set(search, player);
 
-  const { value: answer, at } = await kept(player.uuid, () => hypixel(`/v2/skyblock/profiles?uuid=${player.uuid}`), refresh);
+  const { value: answer, at } = await kept(player.uuid, () => load({ uuid: player.uuid }, `/v2/skyblock/profiles?uuid=${player.uuid}`), refresh);
   const profiles = (answer.profiles || []).filter((profile) => profile.members?.[player.uuid]);
   if (!profiles.length) throw new PlayerError('no-profiles');
   const profile = profiles.find((item) => item.profile_id === profileId) || profiles.find((item) => item.selected) || profiles[0];
   const member = profile.members[player.uuid];
 
   // The museum only adds to the networth, so the rest is shown without it too.
-  const museum = await kept(`museum ${profile.profile_id}`, () => hypixel(`/v2/skyblock/museum?profile=${profile.profile_id}`), refresh)
+  const museum = await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
+    { uuid: player.uuid, profile: profile.profile_id },
+    `/v2/skyblock/museum?profile=${profile.profile_id}`,
+  ), refresh)
     .then(({ value }) => value.members?.[player.uuid], () => null);
 
   const list = await networthReady();
@@ -370,7 +398,7 @@ const answer = (work) => async (event, ...args) => {
 
 module.exports = function startPlayers() {
   ipcMain.handle('player-load', answer(loadPlayer));
-  ipcMain.handle('player-has-key', answer(() => Boolean(readKey())));
+  ipcMain.handle('player-has-key', answer(() => ({ saved: Boolean(readKey()), needed: !SERVER })));
   ipcMain.handle('player-save-key', answer(saveKey));
   ipcMain.handle('player-remove-key', answer(removeKey));
 };
