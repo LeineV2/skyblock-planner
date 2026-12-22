@@ -139,12 +139,16 @@ const level = (page, name) => page.locator('.player-level', { hasText: name }).l
 
 test('a player shows their stats, networth, bank and items', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
+  // Without a key the page says what is missing, and opens the player once it has one.
+  await find(page, 'Tester');
+  await expect(page.locator('.player-error')).toContainText('has no Hypixel API key');
+  await expect(page.getByLabel('Hypixel API key')).toBeFocused();
   await saveKey(page, KEY.replace('0', '9'));
   await expect(page.locator('.player-key')).toContainText('Hypixel does not know this key');
   await saveKey(page);
   await expect(page.locator('.player-key')).toHaveCount(0);
+  await expect(page.locator('.player-error')).toHaveCount(0);
 
-  await find(page, 'Tester');
   await expect(page.locator('.player-head h2')).toHaveText('Tester');
   await expect(tile(page, 'Bank')).toContainText('50M');
   await expect(tile(page, 'Purse')).toContainText('1.23M');
