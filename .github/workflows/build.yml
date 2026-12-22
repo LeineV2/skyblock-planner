@@ -36,17 +36,31 @@ jobs:
         shell: bash
         run: npm run dist -- -c.extraMetadata.version="$VERSION"
 
-      - name: Build an older version for the update test
+      - name: Build update
         shell: bash
-        run: npm run dist -- -c.extraMetadata.version=0.0.1 -c.directories.output=dist-old
+        run: node scripts/make-update.js dist/win-unpacked/resources/app.asar "$VERSION" dist
 
-      - name: Test install and update
-        run: ./test/update.ps1 -OldInstaller (Resolve-Path dist-old/*.exe) -NewDist (Resolve-Path dist) -NewVersion $env:VERSION
+      - name: Install over the published version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern *.exe --dir published
+          $exe = "$env:LOCALAPPDATA\Programs\skyblock-planner\SkyBlock Planner.exe"
+          foreach ($installer in (Resolve-Path published/*.exe), (Resolve-Path dist/*.exe)) {
+            Start-Process $installer -ArgumentList '/S' -Wait
+            Write-Host "Installed $((Get-Item $exe).VersionInfo.ProductVersion)"
+          }
+          if ((Get-Item $exe).VersionInfo.ProductVersion -notlike "$env:VERSION*") { throw "$env:VERSION was not installed" }
+          "PLANNER_EXE=$exe" >> $env:GITHUB_ENV
 
-      # Without latest.yml or the blockmap the updater can't work, so the three always go out together.
+      - name: Test the installed app and its updates
+        run: npx playwright test --trace off
+
+      # update.json and the .asar.gz are what the app downloads. latest.yml and the blockmap are only
+      # for versions up to 9.0.11, which update by running the installer.
       - name: Publish release
         if: github.event_name == 'push'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" dist/*.exe dist/*.exe.blockmap dist/latest.yml --target "$GITHUB_SHA" --title "SkyBlock Planner $VERSION" --generate-notes
+        run: gh release create "v$VERSION" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.asar.gz dist/update.json --target "$GITHUB_SHA" --title "SkyBlock Planner $VERSION" --generate-notes

@@ -11,7 +11,9 @@ A Hypixel SkyBlock planner for Windows 11: recipes, skills, Slayers, dungeons, H
 
 ## Updates
 
-The app looks for a new version each time it starts and downloads it in the background. The update installs when you close the app, so the next start runs the new version. The version number is in the title bar.
+The app looks for a new version each time it starts and downloads it in the background. Click **Update to …** at the top to switch right away, or just carry on: the next start runs the new version. The button also checks for updates whenever you click it. Your progress stays. The version number is in the title bar.
+
+Versions up to 9.0.11 updated in another way that Windows could block. If you have one of those, install the latest release once by hand.
 
 ## Change the planner
 
@@ -19,7 +21,7 @@ The app looks for a new version each time it starts and downloads it in the back
 | --- | --- |
 | `src/index.html`, `src/css`, `src/js` | The planner's page, styles and code |
 | `src/data` | Recipes, items, mobs, guides and icons |
-| `app/main.js` | The Windows window and the updater |
+| `app` | The Windows window (`main.js`) and the updater (`updater.js`, `boot.js`) |
 
 You need [Node.js](https://nodejs.org) 22.12 or newer:
 

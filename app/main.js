@@ -1,15 +1,12 @@
 const { app, BrowserWindow, net, protocol, shell } = require('electron');
-const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const startUpdater = require('./updater.js');
+const { version } = require('../package.json'); // app.getVersion() is the installed version, not a downloaded one.
 
 const SRC = path.join(__dirname, '..', 'src');
 // Saved progress (localStorage) belongs to this address. Changing it would make users lose their data.
 const ORIGIN = 'app://planner';
-
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
-]);
 
 let win;
 
@@ -28,7 +25,8 @@ function createWindow() {
     minHeight: 500,
     backgroundColor: '#0b111c',
     autoHideMenuBar: true,
-    title: `SkyBlock Planner ${app.getVersion()}`,
+    title: `SkyBlock Planner ${version}`,
+    webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });
   // Keep the version in the title bar instead of the page's own title.
   win.on('page-title-updated', (event) => event.preventDefault());
@@ -45,31 +43,25 @@ function createWindow() {
   win.loadURL(`${ORIGIN}/index.html`);
 }
 
-// Downloads a new release in the background. It is installed when the app closes,
-// so the next start runs the new version.
-function checkForUpdates() {
-  if (!app.isPackaged) return;
-  autoUpdater.on('error', (error) => console.error('Update failed:', error.message));
-  autoUpdater
-    .checkForUpdatesAndNotify({
-      title: 'SkyBlock Planner update ready',
-      body: 'Version {version} will be installed when you close the app.',
-    })
-    .catch(() => {}); // Already logged by the error event; being offline must not stop the app.
-}
+// Called by boot.js.
+module.exports = function main(updates) {
+  protocol.registerSchemesAsPrivileged([
+    { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  ]);
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
-  app.on('second-instance', () => {
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.focus();
-  });
-  app.on('window-all-closed', () => app.quit());
-  app.whenReady().then(() => {
-    protocol.handle('app', serveSource);
-    createWindow();
-    checkForUpdates();
-  });
-}
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+  } else {
+    app.on('second-instance', () => {
+      if (!win) return;
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    });
+    app.on('window-all-closed', () => app.quit());
+    app.whenReady().then(() => {
+      protocol.handle('app', serveSource);
+      createWindow();
+      startUpdater({ window: win, version, updates });
+    });
+  }
+};
