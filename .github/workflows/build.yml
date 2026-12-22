@@ -31,10 +31,13 @@ jobs:
           base=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
           echo "VERSION=$base.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
 
+      # bash, because PowerShell splits "-c.extraMetadata" at the dot.
       - name: Build installer
-        run: npm run dist -- -c.extraMetadata.version=$env:VERSION
+        shell: bash
+        run: npm run dist -- -c.extraMetadata.version="$VERSION"
 
       - name: Build an older version for the update test
+        shell: bash
         run: npm run dist -- -c.extraMetadata.version=0.0.1 -c.directories.output=dist-old
 
       - name: Test install and update
