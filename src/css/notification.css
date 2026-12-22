@@ -1,7 +1,7 @@
 /* The event pop-ups. They are their own small window, so they don't load the planner's styles. */
 :root{--tint:#ff8b38;--text:#f1f1f3;--muted:#a5a5ad;--edge:#434348}
 html[data-mp-theme=burgundy]{--tint:#e29ab3}
-html[data-mp-theme=glass]{--tint:#a9ddff;--muted:#cbd5e3;--edge:#ffffff4d}
+html[data-mp-theme=glass]{--tint:var(--glass-tint);--muted:#cbd5e3;--edge:#ffffff4d}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none}
 body{font:14px/1.35 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;color:var(--text)}
@@ -11,4 +11,4 @@ body{font:14px/1.35 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;col
 .note span{color:var(--muted);font-variant-numeric:tabular-nums}
 .note button{position:absolute;top:18px;right:8px;width:30px;height:30px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:20px;line-height:1;cursor:pointer}
 .note button:hover{background:#ffffff1c;color:var(--text)}
-html[data-mp-theme=glass] .note{background:linear-gradient(135deg,#ffffff24,#ffffff05 50%,#ffffff17),rgb(13 18 28/max(.6,var(--glass)));text-shadow:0 1px 2px #000b}
+html[data-mp-theme=glass] .note{background:linear-gradient(135deg,#ffffff24,#ffffff05 50%,#ffffff17),rgb(from var(--glass-pane) r g b/max(.6,var(--glass)));text-shadow:0 1px 2px #000b}
