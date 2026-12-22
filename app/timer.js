@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const SIZE = { width: 268, height: 116 };
 
-module.exports = function startTimer({ window, url }) {
+module.exports = function startTimer({ planner, url }) {
   const saved = path.join(app.getPath('userData'), 'timer-position.json');
   let overlay = null;
 
@@ -26,7 +26,7 @@ module.exports = function startTimer({ window, url }) {
   }
 
   function report() {
-    if (!window.isDestroyed()) window.webContents.send('timer-open', Boolean(overlay));
+    planner.send('timer-open', Boolean(overlay));
   }
 
   // Windows favours the program in front, so the few processes that draw the timer get a higher priority.
@@ -84,5 +84,5 @@ module.exports = function startTimer({ window, url }) {
   ipcMain.handle('timer-open', () => Boolean(overlay));
   ipcMain.on('timer-toggle', () => (overlay ? overlay.close() : open()));
   // The overlay belongs to the planner and would otherwise keep the app running without it.
-  window.on('closed', () => overlay?.close());
+  planner.on('closed', () => overlay?.close());
 };

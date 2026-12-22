@@ -17,7 +17,7 @@ const CHANNELS = {
   actions: { feed: 'download/actions-build/', page: 'tag/actions-build' },
 };
 
-module.exports = function startUpdater({ window, version, updates }) {
+module.exports = function startUpdater({ planner, version, updates }) {
   // status: idle, checking, latest, downloading, ready, installer or error
   let state = {
     status: updates.enabled ? 'idle' : 'off',
@@ -28,7 +28,7 @@ module.exports = function startUpdater({ window, version, updates }) {
 
   function set(change) {
     state = { ...state, ...change };
-    if (!window.isDestroyed()) window.webContents.send('update-state', state);
+    planner.send('update-state', state);
   }
 
   const fetchFile = (file) =>

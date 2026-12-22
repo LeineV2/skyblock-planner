@@ -7,6 +7,14 @@ contextBridge.exposeInMainWorld('plannerUpdates', {
   onChange: (listener) => ipcRenderer.on('update-state', (event, state) => listener(state)),
 });
 
+contextBridge.exposeInMainWorld('plannerWindow', {
+  setGlass: (on, place) => ipcRenderer.send('window-glass', on, place),
+  minimize: () => ipcRenderer.send('window-minimize'),
+  maximize: () => ipcRenderer.send('window-maximize'),
+  close: () => ipcRenderer.send('window-close'),
+  onMaximized: (listener) => ipcRenderer.on('window-maximized', (event, maximized) => listener(maximized)),
+});
+
 contextBridge.exposeInMainWorld('plannerTimer', {
   isOpen: () => ipcRenderer.invoke('timer-open'),
   toggle: () => ipcRenderer.send('timer-toggle'),

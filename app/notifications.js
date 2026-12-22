@@ -8,7 +8,7 @@ const ROW = 76; // The height of one pop-up with its gap, as in src/css/notifica
 const MAX = 5;
 const SHOWN_MS = 5_000;
 
-module.exports = function startNotifications({ window, url }) {
+module.exports = function startNotifications({ planner, url }) {
   let popup = null;
   let notes = []; // { id, title, text, sound }
   let nextId = 1;
@@ -79,7 +79,7 @@ module.exports = function startNotifications({ window, url }) {
   ipcMain.handle('notifications-current', () => notes);
   ipcMain.on('notifications-dismiss', (event, id) => dismiss([id]));
   // The pop-up would otherwise keep the app running without the planner.
-  window.on('closed', () => {
+  planner.on('closed', () => {
     notes = [];
     update();
   });
