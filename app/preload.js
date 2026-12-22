@@ -5,3 +5,11 @@ contextBridge.exposeInMainWorld('plannerUpdates', {
   install: () => ipcRenderer.send('update-install'),
   onChange: (listener) => ipcRenderer.on('update-state', (event, state) => listener(state)),
 });
+
+// Every call answers { ok: true, value } or { ok: false, code }. The page never gets to see the API key.
+contextBridge.exposeInMainWorld('plannerPlayers', {
+  load: (name, profileId, refresh) => ipcRenderer.invoke('player-load', name, profileId, refresh),
+  hasKey: () => ipcRenderer.invoke('player-has-key'),
+  saveKey: (key) => ipcRenderer.invoke('player-save-key', key),
+  removeKey: () => ipcRenderer.invoke('player-remove-key'),
+});

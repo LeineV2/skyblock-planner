@@ -11,6 +11,7 @@
     if (v7Page === 'atlas') return { page, v7Page, route: { ...atlasRoute.get() } };
     if (v7Page === 'localDetail') return { page, v7Page, detail: s78DetailName };
     if (v7Page === 'mobDetail') return { page, v7Page, mob: s78Mob.n };
+    if (v7Page === 'player') return { page, v7Page, player: playerInspector.get() };
     return { page, v7Page };
   }
 
@@ -68,6 +69,7 @@
     if (place.route) atlasRoute.set({ ...place.route });
     if (place.detail) s78DetailName = place.detail;
     if (place.mob) s78Mob = mobSelected = mobCatalog.find((mob) => mob.n === place.mob);
+    if (v7Page === 'player') playerInspector.set(place.player);
     travelling = true;
     try {
       render();

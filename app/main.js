@@ -1,6 +1,7 @@
 const { app, BrowserWindow, net, protocol, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const startPlayers = require('./players.js');
 const startUpdater = require('./updater.js');
 const { version } = require('../package.json'); // app.getVersion() is the installed version, not a downloaded one.
 
@@ -60,6 +61,7 @@ module.exports = function main(updates) {
     app.on('window-all-closed', () => app.quit());
     app.whenReady().then(() => {
       protocol.handle('app', serveSource);
+      startPlayers();
       createWindow();
       startUpdater({ window: win, version, updates });
     });
