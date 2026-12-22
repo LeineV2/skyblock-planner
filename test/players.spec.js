@@ -79,7 +79,7 @@ const hiddenProfiles = [{ profile_id: 'secret', cute_name: 'Kiwi', selected: tru
 
 // ---- A server in place of Mojang, Hypixel and the price list ----
 
-let server, url, calls, limited, noPrices, proxyDown;
+let server, url, calls, limited, noPrices, proxyDown, proxyBusy;
 
 test.beforeAll(async () => {
   const names = { tester: UUID, friend: FRIEND, newbie: 'c'.repeat(32) };
@@ -96,6 +96,10 @@ test.beforeAll(async () => {
     // The keyless proxy that Stray uses: Hypixel's answer, without a key.
     'hypixel.odtheking.com': (route) => {
       if (proxyDown) return 502;
+      if (proxyBusy > 0) {
+        proxyBusy--;
+        return 429;
+      }
       const uuid = path.basename(route.pathname);
       return { success: true, profiles: uuid === UUID ? profiles : uuid === FRIEND ? hiddenProfiles : null };
     },
@@ -122,12 +126,13 @@ test.afterAll(() => server.close());
 test.beforeEach(() => {
   calls = [];
   limited = noPrices = proxyDown = false;
+  proxyBusy = 0;
 });
 
 async function open(userData, playerServer = '') {
   const args = [`--user-data-dir=${userData}`];
   if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', PLANNER_PLAYERS_URL: url, PLANNER_PLAYER_SERVER: playerServer };
+  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', PLANNER_PLAYERS_URL: url, PLANNER_PLAYER_SERVER: playerServer, PLANNER_PROXY_WAIT: '50' };
   const app = process.env.PLANNER_EXE
     ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
     : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
@@ -341,4 +346,19 @@ test('without HOTM XP, the tier is estimated from the perks', async ({}, info) =
   } finally {
     member.skill_tree.experience = xp;
   }
+});
+
+test('while Hypixel limits the proxy, it tries again, then says so', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  proxyBusy = 2; // Limited twice, then it answers.
+  await find(page, 'tester');
+  await expect(page.locator('.player-head h2')).toHaveText('Tester');
+  expect(calls.filter((call) => call.includes('odtheking')).length).toBe(3);
+
+  proxyBusy = 99; // Limited for longer than the tries last.
+  await find(page, 'friend');
+  await expect(page.locator('.player-error')).toContainText('limit for the player service is reached');
+  await expect(page.getByLabel('Hypixel API key')).toBeVisible();
+  expect(errors).toEqual([]);
+  await app.close();
 });

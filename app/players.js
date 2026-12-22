@@ -10,6 +10,8 @@ const TEST_SERVER = process.env.PLANNER_PLAYERS_URL; // Stands in for every host
 const SERVER = process.env.PLANNER_PLAYER_SERVER ?? ''; // Its address, like https://name.vercel.app. Empty: there is none.
 const PRICES = 'https://raw.githubusercontent.com/SkyHelperBot/Prices/main/pricesV2.json';
 const PROXY = 'https://hypixel.odtheking.com/get/'; // As in Stray: Hypixel's /v2/skyblock/profiles answer, no key needed.
+const PROXY_WAIT = Number(process.env.PLANNER_PROXY_WAIT ?? 15_000); // Between tries while Hypixel limits the proxy.
+const PROXY_TRIES = 4;
 const FRESH = 2 * 60_000; // Hypixel asks apps to keep answers for a while instead of asking again.
 
 // The page turns these codes into a message.
@@ -86,10 +88,20 @@ async function fromServer(query) {
   return response.json();
 }
 
-// The player's profiles from the keyless proxy, or null if it can't answer.
+// The player's profiles from the keyless proxy, null if it can't answer, or 'busy' while Hypixel limits it.
+// All its users share one Hypixel key, so the limit is often reached for a moment. Then it tries again.
 async function fromProxy(uuid) {
+  for (let tries = 1; ; tries++) {
+    const answer = await askProxy(uuid);
+    if (answer !== 'busy' || tries >= PROXY_TRIES) return answer;
+    await new Promise((done) => setTimeout(done, PROXY_WAIT));
+  }
+}
+
+async function askProxy(uuid) {
   try {
     const response = await request(PROXY + uuid, { 'User-Agent': 'SkyBlock-Planner' });
+    if (response.status === 429) return 'busy';
     if (!response.ok) return null;
     const answer = await response.json();
     if (answer?.success === false) return null;
@@ -104,8 +116,8 @@ const canLoad = () => Boolean(SERVER || readKey());
 // The keyless proxy first. If it fails, the server or the own key, when there is one.
 async function loadProfiles(uuid) {
   const answer = await fromProxy(uuid);
-  if (answer) return answer;
-  if (!canLoad()) throw new PlayerError('proxy-down');
+  if (answer && answer !== 'busy') return answer;
+  if (!canLoad()) throw new PlayerError(answer === 'busy' ? 'proxy-busy' : 'proxy-down');
   return load({ uuid }, `/v2/skyblock/profiles?uuid=${uuid}`);
 }
 
