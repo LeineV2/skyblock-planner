@@ -15,6 +15,13 @@ The app looks for a new version each time it starts and downloads it in the back
 
 Versions up to 9.0.11 updated in another way that Windows could block. If you have one of those, install the latest release once by hand.
 
+## Item value tracker
+
+Click any item in the planner and choose **Track value**. The tracker shows its live Bazaar and Auction House prices from [Hypixel's public API](https://api.hypixel.net/), which has new Bazaar prices every 20 seconds and new auctions every minute.
+
+- Live prices only load while the tracker is open, because the Auction House alone is about 60 MB. The app reads all of it when you open the tracker and every 10 minutes after that, and only the changes in between.
+- Hypixel only publishes the auction sales of the last minute. "Sold for" therefore covers the sales of the last 7 days that happened while the app was open.
+
 ## Change the planner
 
 | Folder | What's in it |

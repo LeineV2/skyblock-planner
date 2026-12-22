@@ -74,6 +74,7 @@ test('going back returns to the same place on the page', async ({}, info) => {
   await page.locator('[data-skill=index]').click();
   await page.evaluate(() => window.scrollTo(0, 400));
   await page.locator('#v7View .tile9').nth(24).click();
+  await page.locator('.item-menu button', { hasText: 'Open' }).click();
   await expect(page.locator('#v7View .banner9 .eyebrow')).toHaveText('Item library');
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.locator('#historyBack').click();
