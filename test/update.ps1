@@ -27,6 +27,7 @@ $cacheName = (Select-String -Path $config -Pattern '^updaterCacheDirName: (.+)$'
 Set-Content $config "provider: generic`nurl: http://127.0.0.1:8123`nupdaterCacheDirName: $cacheName"
 $server = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--bind', '127.0.0.1', '--directory', $NewDist -PassThru -RedirectStandardError server.log
 try {
+  Wait-Until 'update server running' 60 { Test-Connection 127.0.0.1 -TcpPort 8123 -Quiet }
   Start-Process $exe -RedirectStandardOutput app.log -RedirectStandardError app-errors.log
   $pending = "$env:LOCALAPPDATA\$cacheName\pending"
   Wait-Until 'update downloaded' 180 { Test-Path "$pending\update-info.json" }
