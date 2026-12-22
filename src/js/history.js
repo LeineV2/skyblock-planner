@@ -5,6 +5,10 @@
   const forward = document.getElementById('historyForward');
   const settings = document.getElementById('settings');
 
+  // The Glass theme only scrolls the part below the top bar, or the page would show through the bar.
+  const scroller = () =>
+    document.documentElement.dataset.mpTheme === 'glass' ? document.querySelector('main') : document.scrollingElement;
+
   function currentPage() {
     if (page === 'recipe') return { page, selected: state.selected };
     if (page !== 'v7') return { page };
@@ -43,7 +47,7 @@
     const place = currentPage();
     const opened = !travelling && !same(place, entries[position].place);
     if (opened) {
-      entries[position].scroll = window.scrollY;
+      entries[position].scroll = scroller().scrollTop;
       entries.splice(position + 1); // Opening a page drops the pages that were ahead.
       entries.push({ place, scroll: 0 });
       position++;
@@ -52,7 +56,7 @@
     entries[position].name = pageName();
     if (opened) {
       settings.open = false;
-      window.scrollTo(0, 0);
+      scroller().scrollTop = 0;
     }
     update();
   };
@@ -60,9 +64,13 @@
   function travel(step) {
     const entry = entries[position + step];
     if (!entry) return;
-    entries[position].scroll = window.scrollY;
+    entries[position].scroll = scroller().scrollTop;
     position += step;
-    const { place } = entry;
+    open(entry.place);
+    scroller().scrollTop = entry.scroll;
+  }
+
+  function open(place) {
     page = place.page;
     if (place.v7Page) v7Page = place.v7Page;
     if (place.selected) state.selected = place.selected;
@@ -77,7 +85,6 @@
       travelling = false;
     }
     document.getElementById('sidebar').classList.remove('open');
-    window.scrollTo(0, entry.scroll);
   }
 
   back.onclick = () => travel(-1);
@@ -105,6 +112,18 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') settings.open = false;
   });
+
+  // A window that replaces another one (theme-switch.js) goes on where that one was.
+  window.plannerHistory = { place: currentPage, scroller };
+  if (location.hash.length > 1) {
+    const place = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    history.replaceState(null, '', location.pathname);
+    if (place) {
+      entries[0].place = place;
+      open(place);
+      settings.open = true;
+    }
+  }
 
   update();
 })();

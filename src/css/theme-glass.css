@@ -1,0 +1,50 @@
+/* Glass: the window is see-through (app/window.js), and everything on it is tinted glass.
+   --glass is the opacity from the settings menu, 0.05 to 1. CSS can't blur what is behind the window. */
+html[data-mp-theme=glass]{--mp-tone-1a1009:#08131f;--mp-tone-27221f:#ffffff14;--mp-tone-28201a:#ffffff14;--mp-tone-2a221d:#ffffff14;--mp-tone-2b2826:#ffffff14;--mp-tone-2c241f:#ffffff14;--mp-tone-34271e:#ffffff14;--mp-tone-39291c:#8fd3ff;--mp-tone-39291f:#8fd3ff;--mp-tone-3a281d:#8fd3ff;--mp-tone-3a2e26:#ffffff14;--mp-tone-3b3734:#ffffff14;--mp-tone-422d20:#8fd3ff;--mp-tone-4a3d34:#ffffff14;--mp-tone-4e4540:#ffffff14;--mp-tone-504137:#ffffff14;--mp-tone-504236:#ffffff14;--mp-tone-513522:#8fd3ff;--mp-tone-554133:#ffffff14;--mp-tone-60442f:#ffffff14;--mp-tone-674631:#8fd3ff;--mp-tone-69503a:#ffffff14;--mp-tone-8a5a3a:#8fd3ff;--mp-tone-9c623d:#8fd3ff;--mp-tone-d85b19:#8fd3ff;--mp-tone-e36a22:#8fd3ff;--mp-tone-e6c3a7:#f4f9ff;--mp-tone-ff7928:#8fd3ff;--mp-tone-ff8735:#8fd3ff;--mp-tone-ff8b38:#8fd3ff;--mp-tone-ff8b3808:#8fd3ff08;--mp-tone-ff8b3809:#8fd3ff09;--mp-tone-ff8b380b:#8fd3ff0b;--mp-tone-ff8b380d:#8fd3ff0d;--mp-tone-ff8b380e:#8fd3ff0e;--mp-tone-ff8b3810:#8fd3ff10;--mp-tone-ff8b3812:#8fd3ff12;--mp-tone-ff8b3814:#8fd3ff14;--mp-tone-ff8b3816:#8fd3ff16;--mp-tone-ff8b3817:#8fd3ff17;--mp-tone-ff8b3818:#8fd3ff18;--mp-tone-ff8b381c:#8fd3ff1c;--mp-tone-ff8b381d:#8fd3ff1d;--mp-tone-ff8b381f:#8fd3ff1f;--mp-tone-ff8b3820:#8fd3ff20;--mp-tone-ff8b3822:#8fd3ff22;--mp-tone-ff8b3826:#8fd3ff26;--mp-tone-ff8b3828:#8fd3ff28;--mp-tone-ff8b382b:#8fd3ff2b;--mp-tone-ff8b3830:#8fd3ff30;--mp-tone-ff8b3833:#8fd3ff33;--mp-tone-ff8b3838:#8fd3ff38;--mp-tone-ff8b383d:#8fd3ff3d;--mp-tone-ff8b3840:#8fd3ff40;--mp-tone-ff8b3845:#8fd3ff45;--mp-tone-ff8b384a:#8fd3ff4a;--mp-tone-ff8b384d:#8fd3ff4d;--mp-tone-ff8b3855:#8fd3ff55;--mp-tone-ff8b3860:#8fd3ff60;--mp-tone-ff8b3866:#8fd3ff66;--mp-tone-ff8b3877:#8fd3ff77;--mp-tone-ff8b3880:#8fd3ff80;--mp-tone-ff963f:#8fd3ff;--mp-tone-ff9a53:#8fd3ff;--mp-tone-ff9d52:#8fd3ff;--mp-tone-ff9f5b:#8fd3ff;--mp-tone-ffad70:#8fd3ff;--mp-tone-ffb479:#f4f9ff;--mp-tone-ffb47918:#8fd3ff18;--mp-tone-ffb57d:#8fd3ff;--mp-tone-ffba87:#f4f9ff;--mp-tone-ffbb87:#f4f9ff;--mp-tone-ffbf95:#f4f9ff;--mp-tone-ffc080:#f4f9ff;--mp-tone-ffc084:#8fd3ff;--mp-tone-ffc08e:#f4f9ff;--mp-tone-ffc18e:#f4f9ff;--mp-tone-ffc197:#f4f9ff;--mp-tone-ffc49c:#f4f9ff;--mp-tone-ffc59b:#f4f9ff;--mp-tone-ffc69d:#f4f9ff;--mp-tone-ffdabd:#f4f9ff;}
+html[data-mp-theme=glass]{
+--pane:rgb(13 18 28/var(--glass));--pane-2:rgb(13 18 28/calc(var(--glass)*.6));--popup:rgb(20 27 40/max(.96,var(--glass)));
+--shine:linear-gradient(135deg,#ffffff24,#ffffff0a 35%,#ffffff05 65%,#ffffff17);
+--rim:inset 0 1px #ffffff52,inset 1px 0 #ffffff1f,inset 0 -1px #ffffff14;
+--round:14px;
+--bg:transparent;--panel:#ffffff12;--line:#ffffff2b;--surface:#ffffff14;--surface-deep:#0000002e;--surface-1:#ffffff12;--surface-2:#ffffff17;--edge:#ffffff2b;--edge-strong:#ffffff4d;
+--text:#f7faff;--muted:#cbd5e3;--accent:#8fd3ff;--accent-soft:#8fd3ff2e;--tint:#a9ddff;--gold:#c4e7ff;--on-accent:#08131f;
+--hot9:#8fd3ff;--fill9:#8fd3ff3d;--ink9:#ffffff12;--edge9:#ffffff2b;--ember-edge:#ffffff2b;--ember-shadow:none;background:none}
+[data-mp-theme=glass] body{background:none;text-shadow:0 1px 2px #000b,0 0 6px #0006}
+[data-mp-theme=glass] body:before,[data-mp-theme=glass] body.custom:before{background:var(--shine),var(--pane);border-radius:var(--round)}
+[data-mp-theme=glass] body:after{content:'';position:fixed;inset:0;z-index:70;border-radius:var(--round);box-shadow:inset 0 1px #ffffff66,inset 1px 0 #ffffff3d,inset -1px 0 #ffffff2b,inset 0 -1px #ffffff2b;pointer-events:none}
+[data-mp-theme=glass][data-maximized]{--round:0px}
+
+/* Only the part below the top bar scrolls. The bar can't hide what is under it. See history.js. */
+html[data-mp-theme=glass]{overflow:hidden}
+[data-mp-theme=glass] .page{height:100vh}
+[data-mp-theme=glass] body main{min-height:0;overflow-y:auto;scrollbar-gutter:stable}
+[data-mp-theme=glass] main>*{flex:none}
+[data-mp-theme=glass] :is(.hotm-budget,.v7-sticky){top:0}
+[data-mp-theme=glass] *{scrollbar-color:#ffffff59 transparent}
+
+/* The bars also are the window's title bar. Their top edge stays free to resize the window. */
+[data-mp-theme=glass] .side{background:#0000001f;border-radius:var(--round) 0 0 var(--round)}
+[data-mp-theme=glass] .top{background:#0000001f;border-radius:0 var(--round) 0 0;backdrop-filter:none}
+[data-mp-theme=glass] .top:before{content:'';position:absolute;inset:5px 0 0;-webkit-app-region:drag}
+[data-mp-theme=glass] .side .brand{-webkit-app-region:drag}
+[data-mp-theme=glass] .top>*{position:relative;-webkit-app-region:no-drag}
+[data-mp-theme=glass][data-maximized] :is(.top:before,.side .brand){-webkit-app-region:no-drag}
+#windowButtons{display:flex;gap:2px;flex:none;margin-right:-16px}
+body .top #windowButtons button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-color:transparent;background:none}
+body .top #windowButtons button:hover{background:var(--surface-2);border-color:var(--edge)}
+body .top #windowButtons #windowClose:hover{background:#d3333f;border-color:#d3333f}
+#glassSettings input{flex:1;min-width:0;accent-color:var(--accent)}#glassPercent{min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Panes catch the light at their edge. What opens over the page stays readable. */
+[data-mp-theme=glass] :is(.panel,.nine,.v7-card,.mp26,.v7-event,.v710-presets,.hotm-loadout-picker):not(.nine .nine,.panel *,.v7-card *){background:var(--shine),var(--pane-2);box-shadow:var(--rim),0 8px 24px #0003}
+[data-mp-theme=glass] :is(.settings-menu,#v7matches:not(:empty),.item-menu,.v7-sticky,.player-tip,.h711-tooltip){background:var(--shine),var(--popup);box-shadow:var(--rim),0 18px 44px #0009}
+[data-mp-theme=glass] :is(select,option){color-scheme:dark}[data-mp-theme=glass] option{background:#141b28;color:var(--text)}
+
+/* Parts with a fixed dark color in the other themes */
+[data-mp-theme=glass] :is(.field9 :is(input,select),.summary9,.hotm-scroll,.slots9 button,.player-slot,.dp-stage){background:#0000003d}
+[data-mp-theme=glass] :is(.bar,progress,.player-face){background-color:#ffffff29}[data-mp-theme=glass] progress::-webkit-progress-bar{background:none}
+[data-mp-theme=glass] :is(.scroll9 th,.fold9>summary:hover,.task9.moving9,.hotm-loadout:not([aria-pressed=true]),.hotm-node:not(.maxed)){background-color:#ffffff1a}
+[data-mp-theme=glass] .scroll9 thead th{background:rgb(20 27 40/max(.96,var(--glass)))}
+[data-mp-theme=glass] :is(.bench26,#finish,.taskform9 button,.v710-apply,.player-main,.update-ready,.recipe-actions button:not(.pin26,.v7-link)){text-shadow:none}
+[data-mp-theme=glass] ::placeholder{color:#cbd5e3b3}
+@media(max-width:700px){[data-mp-theme=glass] .side{background:var(--shine),var(--popup)}}

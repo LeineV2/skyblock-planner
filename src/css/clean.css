@@ -1,4 +1,4 @@
-/* The app's layout and look. Loaded last, on top of the older layers; colors come from the two themes. */
+/* The app's layout and look. On top of the older layers; colors come from the themes. */
 :root{--tint:#ff8b38;--on-accent:#1a1009;--surface-1:#19191b;--surface-2:#212124;--edge:#303034;--edge-strong:#434348;--radius:12px;--gap:16px;--top-height:60px}
 html[data-mp-theme=burgundy]{--tint:#e29ab3;--on-accent:#f1f1f3}
 html{overflow-y:scroll}
@@ -31,10 +31,11 @@ main>*{width:100%}
 #updateButton.update-ready{color:var(--on-accent)}
 body .top #timerButton[aria-pressed=true]{border-color:var(--accent);color:var(--tint)}
 #settings{position:relative;flex:none}#settings summary{list-style:none}#settings summary::-webkit-details-marker{display:none}
-.settings-menu{position:absolute;right:0;top:calc(100% + 8px);width:264px;padding:12px;display:grid;gap:4px;background:var(--surface-1);border:1px solid var(--edge-strong);border-radius:var(--radius);box-shadow:0 18px 44px #000a}
+.settings-menu{position:absolute;right:0;top:calc(100% + 8px);width:264px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;background:var(--surface-1);border:1px solid var(--edge-strong);border-radius:var(--radius);box-shadow:0 18px 44px #000a}
 .settings-menu .eyebrow{padding:4px 10px}.settings-menu .eyebrow:not(:first-child){margin-top:8px;padding-top:12px;border-top:1px solid var(--edge)}
-.top .settings-menu button,.settings-menu label,.settings-menu #mpThemeButton,html[data-mp-theme=burgundy] .settings-menu #mpThemeButton{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:38px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;box-shadow:none;color:var(--text);font-family:inherit;font-size:14px;font-weight:500;line-height:1.3;text-align:left;cursor:pointer}
-#mpThemeLabel{margin-left:auto;color:var(--tint)}
+.top .settings-menu button,.settings-menu label{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:38px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;box-shadow:none;color:var(--text);font-family:inherit;font-size:14px;font-weight:500;line-height:1.3;text-align:left;cursor:pointer}
+#themes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px 0}
+.top #themes button{min-width:0;justify-content:center;min-height:36px;padding:6px 4px;border-color:var(--edge);font-size:13px}.top #themes button[aria-pressed=true]{border-color:var(--accent);color:var(--tint)}
 #updateSettings:not([hidden]){display:grid;gap:4px}#updateSettings .eyebrow{margin-top:8px;padding-top:12px;border-top:1px solid var(--edge)}#updateSettings input{flex:none}
 
 /* Sidebar */

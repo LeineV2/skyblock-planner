@@ -17,6 +17,14 @@ To get changes before they are released, turn on **Update to Actions builds inst
 
 Versions up to 9.0.11 updated in another way that Windows could block. If you have one of those, install the latest release once by hand.
 
+## Themes
+
+The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass makes the whole window see-through, so your wallpaper and whatever else is behind the planner shows. Its **Opacity** slider goes from almost clear to solid.
+
+- Switching to or from Glass opens a new window at the same place, because Windows can't make an open window see-through.
+- What is behind the window can't be blurred.
+- A glass window has no Windows title bar. Drag it by the bar at the top.
+
 ## Item value tracker
 
 Right-click any item in the planner and choose **Track value**. The tracker shows its live Bazaar and Auction House prices from [Hypixel's public API](https://api.hypixel.net/), which has new Bazaar prices every 20 seconds and new auctions every minute.
@@ -60,7 +68,7 @@ Open **Notifications** in the settings menu to get a pop-up before an event star
 | `src/index.html`, `src/css`, `src/js` | The planner's page, styles and code |
 | `src/data` | Recipes, items, mobs, guides and icons |
 | `server` | The optional server that loads players without a key on every PC. It is not part of the app |
-| `app` | The Windows window (`main.js`), the player data (`players.js`), the timer overlay (`timer.js`), the event pop-ups (`notifications.js`) and the updater (`updater.js`, `boot.js`) |
+| `app` | The start of the app (`main.js`), its window (`window.js`), the player data (`players.js`), the timer overlay (`timer.js`), the event pop-ups (`notifications.js`) and the updater (`updater.js`, `boot.js`) |
 
 You need [Node.js](https://nodejs.org) 22.12 or newer:
 
