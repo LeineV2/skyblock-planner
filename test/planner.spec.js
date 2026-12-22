@@ -101,3 +101,42 @@ test('search shows each pet once and its page lists every rarity', async ({}, in
   expect(errors).toEqual([]);
   await app.close();
 });
+
+test('item library has no placeholder icons and lists each item once', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  const found = await page.evaluate(() => {
+    const { items, alias } = window.GUIDES_DB;
+    const entries = Object.entries(items);
+    const pictured = (id) => LIBRARY_ICONS.img[LIBRARY_ICONS.id[id]] || source26(items[id].n);
+    return {
+      placeholders: entries.filter(([id, item]) => item.m === 'skull' && !pictured(id)).map(([id]) => id),
+      brokenAliases: Object.entries(alias).filter(([from, to]) => items[from] || !items[to]),
+      mobsWithoutStats: mobCatalog.filter((mob) => mob.stats?.length !== 3).map((mob) => mob.n),
+      dropsWithoutIcon: mobCatalog.flatMap((mob) => mob.drops).filter((drop) => !source26(drop.name)).map((drop) => drop.name),
+    };
+  });
+  expect(found).toEqual({ placeholders: [], brokenAliases: [], mobsWithoutStats: [], dropsWithoutIcon: [] });
+
+  // Search shows an item from the library once, not again as a mining entry.
+  await page.locator('#v7query').fill('drill motor');
+  const names = await page.locator('#v7matches .tile9 span').allTextContents();
+  expect(names.filter((name) => name === 'Drill Motor')).toHaveLength(1);
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('an item saved under a merged id is still saved', async ({}, info) => {
+  const profile = info.outputPath('profile');
+  const first = await open(profile);
+  const kept = await first.page.evaluate(() => {
+    const [from, to] = Object.entries(window.GUIDES_DB.alias)[0];
+    state.atlas9.pins = [from, to];
+    save();
+    return to;
+  });
+  await first.app.close();
+
+  const second = await open(profile);
+  expect(await second.page.evaluate(() => state.atlas9.pins)).toEqual([kept]);
+  await second.app.close();
+});
