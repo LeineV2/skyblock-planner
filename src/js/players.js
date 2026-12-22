@@ -18,6 +18,7 @@ const playerInspector = (() => {
     'server-busy': 'The planner’s player server is busy. Try again in a few minutes, or use your own Hypixel API key.',
     'server-down': 'The planner’s player server does not answer right now. Try again later, or use your own Hypixel API key.',
     'hypixel-down': 'Hypixel’s API has a problem right now. Try again later.',
+    'proxy-down': 'The player service does not answer right now. Try again later, or use your own Hypixel API key.',
     'mojang-busy': 'Too many name searches. Try again in a minute.',
     'mojang-down': 'Mojang’s name search has a problem right now. Try again later.',
     'not-found': 'There is no Minecraft player with this name.',
@@ -72,7 +73,7 @@ const playerInspector = (() => {
       }
     } else {
       error = result.code;
-      if (['bad-key', 'no-key', 'server-busy', 'server-down'].includes(error)) keyOpen = true;
+      if (['bad-key', 'no-key', 'server-busy', 'server-down', 'proxy-down'].includes(error)) keyOpen = true;
     }
     refreshPage();
     if (error === 'no-key' && onPage()) view.querySelector('.player-key input')?.focus();
@@ -123,7 +124,7 @@ const playerInspector = (() => {
   function keyPanel() {
     const panel = el('form', 'panel player-key');
     add(panel, 'h2', '', 'Hypixel API key');
-    if (!needsKey) add(panel, 'p', 'small', 'You don’t need a key. If you add one, the planner uses it whenever its own player server can’t answer.');
+    if (!needsKey) add(panel, 'p', 'small', 'You don’t need a key. If you add one, the planner uses it whenever the player service can’t answer, and it adds the museum to the networth.');
     add(panel, 'p', 'small', `${needsKey ? 'Hypixel only shows player profiles to apps with a key. ' : ''}Yours is free, stays on this PC and is only sent to Hypixel. It is not part of your backups.`);
     const steps = add(panel, 'ol', 'small');
     const first = add(steps, 'li');
@@ -475,8 +476,31 @@ const playerInspector = (() => {
   function miningPanel() {
     const { trees, mining = {} } = shown.member;
     const root = panel('Mining and foraging');
-    const xp = trees.mining || 0;
-    root.append(levelRow('Heart of the Mountain', 'DIAMOND_PICKAXE', level(xp, treeSums), xp));
+    const progress = shown.member.hotmProgress || { xp: trees.mining || 0 };
+    const xp = progress.xp;
+    const hotmTier = xp > 0 || !progress.estimate ? level(xp, treeSums).level : progress.estimate;
+    if (xp > 0 || !progress.estimate) {
+      root.append(levelRow('Heart of the Mountain', 'DIAMOND_PICKAXE', level(xp, treeSums), xp));
+    } else {
+      // Hypixel left out the XP, so the tier comes from the perks and powder.
+      const tier = progress.estimate;
+      const row = levelRow('Heart of the Mountain', 'DIAMOND_PICKAXE', { level: tier, max: tier >= 10, part: tier / 10, left: 0 }, 0);
+      row.title = 'Estimated from the unlocked perks and powder, because Hypixel does not show this player’s HOTM XP.';
+      row.querySelector('strong').textContent = `~${tier}`;
+      root.append(row);
+    }
+    const hotm = shown.member.hotm || [];
+    if (hotm.length && window.hotmImport) {
+      const row = add(root, 'div', 'player-hotm');
+      for (const tree of hotm) {
+        const label = `${shown.name}’s ${tree.name ? `“${tree.name}”` : `tree ${tree.slot}`}`;
+        const button = add(row, 'button', '', `Load ${tree.name || `tree ${tree.slot}`} into HOTM Calculator`);
+        button.type = 'button';
+        button.title = `${Object.keys(tree.nodes).length} perks${tree.active ? ' · the tree in use' : ''}`;
+        if (tree.active) button.classList.add('player-main');
+        button.onclick = () => window.hotmImport(tree.nodes, label, { hotm: hotmTier, core: tree.nodes.core_of_the_mountain || 0 });
+      }
+    }
     const powder = (name) => {
       const total = (mining[`powder_${name}`] || 0) + (mining[`powder_spent_${name}`] || 0);
       return total ? `${whole(total)} (${whole(mining[`powder_${name}`] || 0)} left)` : null;

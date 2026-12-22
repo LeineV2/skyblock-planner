@@ -1,6 +1,7 @@
 // Loads SkyBlock players for src/js/players.js: their profiles, items and networth.
-// Hypixel wants an API key for this. The planner's own server (see server/) has one. Without that server,
-// people use their own key, which stays in this file and on this PC and is only sent to Hypixel.
+// Profiles come from the same keyless Hypixel proxy that the Stray mod uses (hypixel.odtheking.com), so nobody
+// needs an API key. If it can't answer, the planner's own server (see server/) or the user's own key steps in.
+// That key stays in this file and on this PC and is only sent to Hypixel.
 const { app, ipcMain, net, safeStorage } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,6 +9,7 @@ const path = require('node:path');
 const TEST_SERVER = process.env.PLANNER_PLAYERS_URL; // Stands in for every host below.
 const SERVER = process.env.PLANNER_PLAYER_SERVER ?? ''; // Its address, like https://name.vercel.app. Empty: there is none.
 const PRICES = 'https://raw.githubusercontent.com/SkyHelperBot/Prices/main/pricesV2.json';
+const PROXY = 'https://hypixel.odtheking.com/get/'; // As in Stray: Hypixel's /v2/skyblock/profiles answer, no key needed.
 const FRESH = 2 * 60_000; // Hypixel asks apps to keep answers for a while instead of asking again.
 
 // The page turns these codes into a message.
@@ -82,6 +84,29 @@ async function fromServer(query) {
   }
   if (!response.ok) throw new PlayerError(response.status === 429 ? 'server-busy' : 'server-down');
   return response.json();
+}
+
+// The player's profiles from the keyless proxy, or null if it can't answer.
+async function fromProxy(uuid) {
+  try {
+    const response = await request(PROXY + uuid, { 'User-Agent': 'SkyBlock-Planner' });
+    if (!response.ok) return null;
+    const answer = await response.json();
+    if (answer?.success === false) return null;
+    return { profiles: Array.isArray(answer?.profiles) ? answer.profiles : [] }; // null: no SkyBlock profile.
+  } catch {
+    return null;
+  }
+}
+
+const canLoad = () => Boolean(SERVER || readKey());
+
+// The keyless proxy first. If it fails, the server or the own key, when there is one.
+async function loadProfiles(uuid) {
+  const answer = await fromProxy(uuid);
+  if (answer) return answer;
+  if (!canLoad()) throw new PlayerError('proxy-down');
+  return load({ uuid }, `/v2/skyblock/profiles?uuid=${uuid}`);
 }
 
 // Asks the server, or Hypixel if the server can't answer and there is a key on this PC.
@@ -281,6 +306,66 @@ async function readPets(member, list) {
 
 // ---- Players ----
 
+// The HOTM tier of each perk, as in Stray, old ids included.
+const HOTM_TIERS = Object.entries({
+  1: 'mining_speed',
+  2: 'mining_speed_boost precision_mining mining_fortune titanium_insanium pickaxe_toss pickobulus',
+  3: 'random_event luck_of_the_cave efficient_miner forge_time quick_forge',
+  4: 'daily_effect sky_mall old_school professional mole fortunate gem_lover mining_experience seasoned_mineman front_loaded',
+  5: 'daily_grind special_0 core_of_the_mountain daily_powder',
+  6: 'anomalous_desire blockhead subterranean_fisher keep_it_cool lonesome_miner great_explorer maniac_miner',
+  7: 'mining_speed_2 speedy_mineman powder_buff mining_fortune_2 fortunate_mineman',
+  8: 'miners_blessing no_stone_unturned strong_arm steady_hand warm_hearted warm_heart surveyor mineshaft_mayhem',
+  9: 'metal_head rags_to_riches eager_adventurer',
+  10: 'gemstone_infusion crystalline gifts_from_the_departed gifts_from_above mining_master hungry_for_more dead_mans_chest vanguard_seeker sheer_force',
+}).reduce((tiers, [tier, ids]) => {
+  for (const id of ids.split(' ')) tiers[id] = Number(tier);
+  return tiers;
+}, {});
+
+// HOTM XP. Hypixel sometimes leaves it out or at 0 although the player has a tree. Then the tier is estimated,
+// as Stray does: the highest perk the player has unlocked, or what their powder says at least.
+function hotmProgress(member) {
+  const tree = member.skill_tree || {};
+  const core = member.mining_core || {};
+  const xp = tree.experience?.mining || core.experience || 0;
+  if (xp > 0) return { xp };
+  let tier = 0;
+  for (const [id, nodes] of Object.entries(tree.nodes || {})) {
+    if (!/^mining(_\d+)?$/.test(id)) continue;
+    for (const [perk, value] of Object.entries(nodes || {})) {
+      if (typeof value === 'number' && value > 0 && HOTM_TIERS[perk]) tier = Math.max(tier, HOTM_TIERS[perk]);
+    }
+  }
+  const powder = (name) => core[`powder_${name}`] || 0;
+  const spent = (name) => core[`powder_spent_${name}`] || 0;
+  if (core.received_free_tier || powder('mithril') || spent('mithril')) tier = Math.max(tier, 1);
+  if (spent('mithril') >= 3000 || powder('mithril') >= 12_000) tier = Math.max(tier, 3);
+  if (spent('mithril') >= 50_000) tier = Math.max(tier, 5);
+  if (powder('glacite') || spent('glacite')) tier = Math.max(tier, 7);
+  if (spent('glacite') >= 50_000 || powder('glacite') >= 1_000_000) tier = Math.max(tier, 10);
+  return { xp: 0, estimate: tier };
+}
+
+// The player's HOTM trees: Hypixel keeps up to five, as mining, mining_2 and so on. Empty ones are left out.
+function hotmTrees(tree) {
+  const chosen = tree?.selected_skill_tree_slot?.mining ?? 1;
+  return Object.entries(tree?.nodes || {})
+    .filter(([id]) => /^mining(_\d+)?$/.test(id))
+    .map(([id, nodes]) => {
+      const slot = id === 'mining' ? 1 : Number(id.split('_')[1]);
+      return {
+        slot,
+        name: tree[id]?.custom_name || null,
+        active: slot === chosen,
+        // Only the levels: the toggle_ entries say whether a perk is switched on.
+        nodes: Object.fromEntries(Object.entries(nodes || {}).filter(([key, value]) => !key.startsWith('toggle_') && typeof value === 'number' && value > 0)),
+      };
+    })
+    .filter(({ nodes }) => Object.keys(nodes).some((key) => key !== 'core_of_the_mountain'))
+    .sort((a, b) => a.slot - b.slot);
+}
+
 async function findPlayer(name) {
   const uuid = /^[0-9a-f]{32}$/.test(name) ? name : null;
   if (!uuid && !/^\w{1,16}$/.test(name)) throw new PlayerError('not-found');
@@ -309,19 +394,19 @@ const known = new Map(); // Player names in lower case to players, so that openi
 
 // name: a Minecraft name or a uuid. profileId: null opens the profile the player last played on.
 async function loadPlayer(name, profileId, refresh) {
-  if (!SERVER && !readKey()) throw new PlayerError('no-key');
   const search = String(name).trim().toLowerCase();
   const player = known.get(search) || (await findPlayer(search));
   known.set(search, player);
 
-  const { value: answer, at } = await kept(player.uuid, () => load({ uuid: player.uuid }, `/v2/skyblock/profiles?uuid=${player.uuid}`), refresh);
+  const { value: answer, at } = await kept(player.uuid, () => loadProfiles(player.uuid), refresh);
   const profiles = (answer.profiles || []).filter((profile) => profile.members?.[player.uuid]);
   if (!profiles.length) throw new PlayerError('no-profiles');
   const profile = profiles.find((item) => item.profile_id === profileId) || profiles.find((item) => item.selected) || profiles[0];
   const member = profile.members[player.uuid];
 
   // The museum only adds to the networth, so the rest is shown without it too.
-  const museum = await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
+  // The keyless proxy has no museum, so it needs the server or a key.
+  const museum = !canLoad() ? null : await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
     { uuid: player.uuid, profile: profile.profile_id },
     `/v2/skyblock/museum?profile=${profile.profile_id}`,
   ), refresh)
@@ -369,6 +454,8 @@ async function loadPlayer(name, profileId, refresh) {
       },
       trees: member.skill_tree?.experience || { mining: member.mining_core?.experience },
       mining: member.mining_core,
+      hotm: hotmTrees(member.skill_tree),
+      hotmProgress: hotmProgress(member),
       fairySouls: member.fairy_soul?.total_collected,
       magicalPower: member.accessory_bag_storage?.highest_magical_power,
       power: member.accessory_bag_storage?.selected_power,
@@ -398,7 +485,7 @@ const answer = (work) => async (event, ...args) => {
 
 module.exports = function startPlayers() {
   ipcMain.handle('player-load', answer(loadPlayer));
-  ipcMain.handle('player-has-key', answer(() => ({ saved: Boolean(readKey()), needed: !SERVER })));
+  ipcMain.handle('player-has-key', answer(() => ({ saved: Boolean(readKey()), needed: false })));
   ipcMain.handle('player-save-key', answer(saveKey));
   ipcMain.handle('player-remove-key', answer(removeKey));
 };

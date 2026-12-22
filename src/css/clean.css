@@ -305,3 +305,5 @@ button.player-slot{border-color:color-mix(in srgb,currentColor 45%,transparent)}
 .notify-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:4px 32px}
 .notify-text{display:grid;min-width:0}.notify-text strong{font-weight:600}.notify-off .notify-grid{opacity:.5}
 .hero>.notify-link{margin-top:14px}
+
+.player-hotm{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
