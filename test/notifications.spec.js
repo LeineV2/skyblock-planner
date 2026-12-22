@@ -66,6 +66,8 @@ test('only a switched-on event pops up, once, on top of the game', async ({}, in
   expect(await calls()).toEqual([]);
 
   const [popup] = await Promise.all([app.waitForEvent('window'), row(page, 'Jacob’s Farming Contest').locator('input').check()]);
+  const opened = Date.now();
+  const closed = popup.waitForEvent('close', { timeout: 20_000 });
   await expect(popup.locator('.note')).toHaveCount(1);
   await expect(popup.locator('.note strong')).toHaveText('Jacob’s Farming Contest');
   await expect(popup.locator('.note span')).toContainText('In 4 min · ');
@@ -73,20 +75,22 @@ test('only a switched-on event pops up, once, on top of the game', async ({}, in
   expect(await overlay.evaluate((window) => [window.isAlwaysOnTop(), window.isFocusable()])).toEqual([true, false]);
 
   // It goes away by itself and does not come back for the same contest.
-  await popup.waitForEvent('close', { timeout: 20_000 });
+  await closed;
+  expect(Date.now() - opened).toBeLessThan(7_000);
   await page.waitForTimeout(11_000);
   expect(await calls()).toHaveLength(1);
 
-  // A second one joins the first, and × closes only its own.
-  const [test1] = await Promise.all([app.waitForEvent('window'), page.getByText('Show a test notification').click()]);
-  await expect(test1.locator('.note')).toHaveCount(1);
-  await page.getByText('Show a test notification').click();
-  await expect(test1.locator('.note')).toHaveCount(2);
-  await test1.locator('.note button').first().click();
-  await expect(test1.locator('.note')).toHaveCount(1);
+  // Two share one window, and × closes only its own.
+  const [both] = await Promise.all([
+    app.waitForEvent('window'),
+    page.evaluate(() => plannerNotifications.show([{ title: 'First', text: '' }, { title: 'Second', text: '' }], false)),
+  ]);
+  await both.locator('.note button').first().click();
+  await expect(both.locator('.note strong')).toHaveText(['Second']);
   expect(errors).toEqual([]);
 
   // An open pop-up doesn't keep the app running.
+  await page.getByText('Show a test notification').click();
   const quit = app.waitForEvent('close');
   await (await app.browserWindow(page)).evaluate((window) => window.close());
   await quit;

@@ -6,7 +6,7 @@ const { BrowserWindow, ipcMain, screen } = require('electron');
 const WIDTH = 340;
 const ROW = 76; // The height of one pop-up with its gap, as in src/css/notification.css.
 const MAX = 5;
-const SHOWN_MS = 12_000;
+const SHOWN_MS = 5_000;
 
 module.exports = function startNotifications({ window, url }) {
   let popup = null;
