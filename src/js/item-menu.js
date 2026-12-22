@@ -1,4 +1,5 @@
-// A click on an item in any list opens a small menu: open its page, pin it, or track its value.
+// A right click on an item in any list opens a small menu: open its page, pin it, or track its value.
+// A left click opens the page, as the item's own click handler does.
 (() => {
   const LISTED = '[data-library-item],.v7-link[data-item-name],label.label[data-item-name],[data-planner-item]';
   const menu = el('div', 'item-menu');
@@ -7,7 +8,6 @@
   document.body.append(menu);
   let source = null; // the element whose menu is open
   let sourceTop = 0;
-  let opening = false; // the click goes through to the item's page
 
   function itemAt(element) {
     if (element.dataset.libraryItem) {
@@ -34,7 +34,7 @@
 
   function show(element, item, event) {
     const box = element.getBoundingClientRect();
-    const byMouse = event.detail > 0;
+    const byMouse = event.button === 2; // The menu key on the keyboard sends the same event.
     source = element;
     sourceTop = box.top;
 
@@ -45,12 +45,7 @@
     };
     const open = entry('Open', () => {
       close();
-      opening = true;
-      try {
-        element.click();
-      } finally {
-        opening = false;
-      }
+      element.click();
     });
     const pin = entry('', () => { item.togglePin(); label(); });
     const track = entry('', () => { itemValues.toggle(item.id); label(); });
@@ -70,17 +65,13 @@
     open.focus({ preventScroll: true });
   }
 
-  // Before the item's own click handler, which "Open" runs afterwards.
-  document.addEventListener('click', (event) => {
-    if (opening) return;
+  document.addEventListener('contextmenu', (event) => {
     const element = event.target.closest?.(LISTED);
-    if (!element || event.target.closest('.pin26')) return;
-    const item = itemAt(element);
+    const item = element && itemAt(element);
     if (!item) return;
     event.preventDefault();
-    event.stopPropagation();
     show(element, item, event);
-  }, true);
+  });
 
   document.addEventListener('pointerdown', (event) => {
     if (!menu.contains(event.target)) close();

@@ -242,7 +242,7 @@ const itemValues = (() => {
     const grid = el('div', 'value-grid');
     cards = tracked().map(card);
     grid.append(...cards.map(({ root }) => root));
-    if (!cards.length) grid.append(el('p', 'panel empty-home', 'No items yet. Click any item in the planner and choose “Track value”.'));
+    if (!cards.length) grid.append(el('p', 'panel empty-home', 'No items yet. Right-click any item in the planner and choose “Track value”.'));
     const note = el('p', 'small', 'Hypixel publishes new Bazaar prices every 20 seconds and new Auction House prices every minute. “Sold for” covers the sales of the last 7 days that happened while this app was open. Auctions include upgraded and enchanted versions of an item.');
     view.replaceChildren(head, grid, note);
     fill();

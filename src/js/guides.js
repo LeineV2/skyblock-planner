@@ -67,7 +67,7 @@ function detail(k,banner){let a=items[k],layout=view.appendChild(el('div','info-
  let same=pets[petId(k)]||[],plan=[a.n,a.n+' — '+label(a.tier||'').toLowerCase().replace(/^./,x=>x.toUpperCase())].find(n=>D[n]);
  if(plan)button(p,'Mining planner  →  '+plan,()=>{state.selected=plan;page='recipe';render()});
  else if(v7All().includes(a.n))button(p,'Planner details  →  '+a.n,()=>v7Detail(a.n));
- if(same.length>1){let r=box(main);title(r,'Rarities');let g=grid(r);for(let x of same){let b=item(g,x);delete b.dataset.libraryItem;if(x===k){b.classList.add('active');b.setAttribute('aria-current','true')}}}
+ if(same.length>1){let r=box(main);title(r,'Rarities');let g=grid(r);for(let x of same){let b=item(g,x);if(x===k){b.classList.add('active');b.setAttribute('aria-current','true')}}}
  for(let [key,v] of entries(a))if(!['tier','category','l','n','hint','m','routes','use','offers','loot'].includes(key)&&pretty(v)){let d=fold(p,label(key).replace(/^./,x=>x.toUpperCase()));if(typeof v==='object'&&!Array.isArray(v))table(d,entries(v).map(([n,x])=>[label(n),pretty(x)]).map((r,i)=>r).reduce((a,r)=>[...a,r],[['Property','Value']]));else d.append(el('p','',pretty(v)))}
  if(a.offers){let c=box(main);title(c,'Shop inventory');c.append(small('Select an item for prices and ingredients.'));let g=grid(c);for(let id of new Set(a.offers))item(g,id)}
  if(a.loot){let c=box(main);title(c,'Recorded drops');for(let [id,ch] of a.loot){let line=top(c);item(line,id);if(ch)line.append(small(ch))}}

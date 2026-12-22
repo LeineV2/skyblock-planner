@@ -63,7 +63,6 @@ test('search shows each pet once and its page lists every rarity', async ({}, in
 
   // The library page lists all five rarities and opens the one that is picked.
   await pet.click();
-  await page.locator('.item-menu button', { hasText: 'Open' }).click();
   const rarities = page.locator('#v7View section').filter({ has: page.locator('h2', { hasText: 'Rarities' }) }).locator('button');
   await expect(rarities).toHaveCount(5);
   await rarities.filter({ hasText: /PetRARE$/ }).click();
@@ -74,7 +73,6 @@ test('search shows each pet once and its page lists every rarity', async ({}, in
   const recipe = page.locator('#nav button', { hasText: 'Snail Pet' });
   await expect(recipe).toHaveCount(1);
   await recipe.evaluate((button) => button.click());
-  await page.locator('.item-menu button', { hasText: 'Open' }).click();
   await expect(page.locator('#petRarities button')).toHaveCount(5);
   await page.locator('#petRarities button', { hasText: 'Epic' }).click();
   await expect(page.locator('#title')).toHaveText('Snail Pet — Epic');

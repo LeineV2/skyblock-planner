@@ -98,14 +98,14 @@ async function serve(app, api) {
 const card = (page, name) => page.locator('.value-card').filter({ has: page.locator('.value-name span', { hasText: name }) });
 const values = (page, name) => card(page, name).locator('.value-row strong').allTextContents();
 
-test('a click on an item offers to open, pin or track it', async ({}, info) => {
+test('a left click opens an item, a right click offers to open, pin or track it', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
   await serve(app, hypixel(Date.now()));
   const menu = page.locator('.item-menu');
   const search = page.locator('#v7query');
 
   await search.fill('hyperion');
-  await page.locator('#v7matches [data-library-item=HYPERION]').click();
+  await page.locator('#v7matches [data-library-item=HYPERION]').click({ button: 'right' });
   await expect(menu.locator('button')).toHaveText(['Open', 'Pin item', 'Track value']);
   await menu.getByText('Pin item').click();
   await expect(menu.locator('button').nth(1)).toHaveText('✓ Pinned · unpin');
@@ -114,35 +114,43 @@ test('a click on an item offers to open, pin or track it', async ({}, info) => {
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 
-  // The keyboard: Enter on a result opens the menu, Enter again opens the item.
+  // A left click on a search result opens the item right away.
   await search.fill('hyperion');
-  await search.press('Enter');
-  await expect(menu).toBeVisible();
-  await page.keyboard.press('Enter');
+  await page.locator('#v7matches [data-library-item=HYPERION]').click();
+  await expect(menu).toBeHidden();
   await expect(page.locator('#v7View h1')).toHaveText('Hyperion');
   await expect(page.locator('.banner9 .track-value')).toHaveText('✓ Value tracked');
 
   // The planner's own lists: sidebar recipes, the crafting tree and material links.
-  await page.locator('#nav .navitem', { hasText: 'Titanium Drill DR-X555' }).evaluate((button) => button.click());
+  await page.locator('#nav .navitem', { hasText: 'Titanium Drill DR-X555' }).dispatchEvent('contextmenu', { button: 2 });
   await menu.getByText('Pin item').click();
   expect(await page.evaluate(() => state.pins)).toContain('Titanium Drill DR-X555');
   await menu.getByText('Open', { exact: true }).click();
   await expect(page.locator('#title')).toHaveText('Titanium Drill DR-X555');
   const label = page.locator('#tree label.label').first();
   const name = await label.getAttribute('data-item-name');
-  await label.click({ position: { x: 5, y: 5 } });
+  await label.click({ button: 'right', position: { x: 5, y: 5 } });
   await expect(menu.locator('.eyebrow')).toHaveText(name);
   await page.mouse.click(700, 5);
   await expect(menu).toBeHidden();
+
+  // The menu key works on the focused item, and Enter picks "Open".
+  await label.focus();
+  await page.keyboard.press('Shift+F10');
+  await expect(menu.locator('.eyebrow')).toHaveText(name);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#recipeView')).toBeHidden();
+  await page.locator('#historyBack').click();
 
   // The pin next to a name still works directly.
   await label.locator('.pin26').click();
   await expect(menu).toBeHidden();
 
-  // Perks and mobs aren't items, so they open right away.
+  // Perks and mobs aren't items, so they have no menu.
   await page.evaluate(() => { v7Go('mobs'); document.body.append(v7Link('Mole')); });
-  await page.evaluate(() => document.body.lastChild.click());
+  await page.evaluate(() => document.body.lastChild.dispatchEvent(new MouseEvent('contextmenu', { button: 2, bubbles: true })));
   await expect(menu).toBeHidden();
+  await page.evaluate(() => document.body.lastChild.click());
   await expect(page.locator('#v7View h1')).toContainText('Mole');
   expect(errors).toEqual([]);
   await app.close();
@@ -186,7 +194,7 @@ test('the tracker shows live Bazaar and Auction House prices', async ({}, info) 
 
   await card(page, 'Hyperion').locator('.value-remove').click();
   await expect(card(page, 'Hyperion')).toHaveCount(0);
-  await card(page, 'Enchanted Diamond').locator('.value-name').click();
+  await card(page, 'Enchanted Diamond').locator('.value-name').click({ button: 'right' });
   await expect(page.locator('.item-menu button').nth(2)).toHaveText('✓ Value tracked · stop');
   expect(errors).toEqual([]);
   await app.close();
