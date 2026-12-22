@@ -45,7 +45,7 @@ Open **Notifications** in the settings menu to get a pop-up before an event star
 
 **Player inspector** in the sidebar shows any player by Minecraft name: skills, Slayers, dungeons, networth, bank, armor, inventory, ender chest, backpacks, bags and pets. Click **Mark player** to open someone with one click next time.
 
-- Hypixel only gives player profiles to apps with an API key. Get your own for free at [developer.hypixel.net](https://developer.hypixel.net/) and paste it into the page once. The app encrypts it on your PC, sends it only to Hypixel and leaves it out of backups. Never put a key into this repository.
+- Hypixel only gives player profiles to apps with an API key. The planner can get them from its own small server, which has one: [`server`](server/README.md) explains how to set it up. Without that server, or when it can't answer, the planner uses your own key. Get one for free at [developer.hypixel.net](https://developer.hypixel.net/) and paste it into the page once. The app encrypts it on your PC, sends it only to Hypixel and leaves it out of backups. Never put a key into this repository.
 - The networth comes from [SkyHelper-Networth](https://github.com/Altpapier/SkyHelper-Networth) and its price list, so it can differ a little from other sites.
 - Players choose in the game which parts of their profile others can see. The page says when something is hidden.
 
@@ -55,6 +55,7 @@ Open **Notifications** in the settings menu to get a pop-up before an event star
 | --- | --- |
 | `src/index.html`, `src/css`, `src/js` | The planner's page, styles and code |
 | `src/data` | Recipes, items, mobs, guides and icons |
+| `server` | The optional server that loads players without a key on every PC. It is not part of the app |
 | `app` | The Windows window (`main.js`), the player data (`players.js`), the timer overlay (`timer.js`), the event pop-ups (`notifications.js`) and the updater (`updater.js`, `boot.js`) |
 
 You need [Node.js](https://nodejs.org) 22.12 or newer:

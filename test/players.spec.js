@@ -109,10 +109,10 @@ test.beforeEach(() => {
   limited = noPrices = false;
 });
 
-async function open(userData) {
+async function open(userData, playerServer = '') {
   const args = [`--user-data-dir=${userData}`];
   if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', PLANNER_PLAYERS_URL: url };
+  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', PLANNER_PLAYERS_URL: url, PLANNER_PLAYER_SERVER: playerServer };
   const app = process.env.PLANNER_EXE
     ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
     : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
@@ -243,4 +243,38 @@ test('hidden data, unknown names and Hypixel’s limit are explained', async ({}
   await expect(page.locator('.player-error')).toContainText('limit');
   expect(errors).toEqual([]);
   await app.close();
+});
+
+test('with the planner’s own server no key is needed', async ({}, info) => {
+  let status = 200;
+  const queries = [];
+  const own = http.createServer((request, response) => {
+    const { pathname, searchParams } = new URL(request.url, 'http://x/');
+    queries.push(request.url);
+    if (status !== 200) return response.writeHead(status).end('{}');
+    return response.end(JSON.stringify(pathname === '/api/player' && (searchParams.has('profile') ? { members: {} } : { profiles })));
+  });
+  await new Promise((done) => own.listen(0, '127.0.0.1', done));
+  const { app, page, errors } = await open(info.outputPath('profile'), `http://127.0.0.1:${own.address().port}`);
+  await expect(page.getByRole('button', { name: 'API key' })).toBeVisible();
+  await expect(page.locator('.player-key')).toHaveCount(0);
+  await find(page, 'tester');
+  await expect(page.locator('.player-head h2')).toHaveText('Tester');
+  await expect(tile(page, 'Bank')).toContainText('50M');
+  expect(queries).toEqual([`/api/player?uuid=${UUID}`, `/api/player?uuid=${UUID}&profile=main`]);
+  expect(calls.filter((call) => /profiles\?|museum/.test(call))).toEqual([]);
+
+  // When the server fails, the page says so and offers the own key, which then does the work.
+  status = 429;
+  await find(page, 'friend');
+  await expect(page.locator('.player-error')).toContainText('server is busy');
+  status = 502;
+  await find(page, 'friend');
+  await expect(page.locator('.player-error')).toContainText('server does not answer');
+  await saveKey(page);
+  await expect(page.locator('.player-head h2')).toHaveText('Friend');
+  await expect(page.locator('.player-error')).toHaveCount(0);
+  expect(errors).toEqual([]);
+  await app.close();
+  own.close();
 });

@@ -15,6 +15,8 @@ const playerInspector = (() => {
     'no-key': 'Add your Hypixel API key first.',
     'bad-key': 'Hypixel does not accept this API key. It may have expired. Add a new one.',
     busy: 'Hypixel’s limit for this key is reached. Try again in a few minutes.',
+    'server-busy': 'The planner’s player server is busy. Try again in a few minutes, or use your own Hypixel API key.',
+    'server-down': 'The planner’s player server does not answer right now. Try again later, or use your own Hypixel API key.',
     'hypixel-down': 'Hypixel’s API has a problem right now. Try again later.',
     'mojang-busy': 'Too many name searches. Try again in a minute.',
     'mojang-down': 'Mojang’s name search has a problem right now. Try again later.',
@@ -39,6 +41,7 @@ const playerInspector = (() => {
   // ---- What is open ----
 
   let hasKey = null; // null until app/players.js answered.
+  let needsKey = false; // Without the planner's own server, nothing loads until there is a key.
   let keyOpen = false;
   let wanted = null; // { name, profile } of the opened player
   let shown = null; // the loaded player
@@ -69,7 +72,7 @@ const playerInspector = (() => {
       }
     } else {
       error = result.code;
-      if (error === 'bad-key' || error === 'no-key') keyOpen = true;
+      if (['bad-key', 'no-key', 'server-busy', 'server-down'].includes(error)) keyOpen = true;
     }
     refreshPage();
   }
@@ -119,7 +122,8 @@ const playerInspector = (() => {
   function keyPanel() {
     const panel = el('form', 'panel player-key');
     add(panel, 'h2', '', 'Hypixel API key');
-    add(panel, 'p', 'small', 'Hypixel only shows player profiles to apps with a key. Yours is free, stays on this PC and is only sent to Hypixel. It is not part of your backups.');
+    if (!needsKey) add(panel, 'p', 'small', 'You don’t need a key. If you add one, the planner uses it whenever its own player server can’t answer.');
+    add(panel, 'p', 'small', `${needsKey ? 'Hypixel only shows player profiles to apps with a key. ' : ''}Yours is free, stays on this PC and is only sent to Hypixel. It is not part of your backups.`);
     const steps = add(panel, 'ol', 'small');
     const first = add(steps, 'li');
     const link = add(first, 'a', '', 'developer.hypixel.net');
@@ -674,7 +678,7 @@ const playerInspector = (() => {
       event.preventDefault();
       open(input.value);
     };
-    if (hasKey) {
+    if (hasKey || (hasKey === false && !needsKey)) {
       const keyButton = add(form, 'button', '', 'API key');
       keyButton.type = 'button';
       keyButton.setAttribute('aria-expanded', String(keyOpen));
@@ -686,7 +690,7 @@ const playerInspector = (() => {
 
     const parts = [head, form, markedPlayers()];
     if (!api) parts.push(el('p', 'panel', 'The player inspector only works in the Windows app.'));
-    else if (hasKey === false || (hasKey && keyOpen)) parts.push(keyPanel());
+    else if ((hasKey === false && needsKey) || (hasKey !== null && keyOpen)) parts.push(keyPanel());
     if (error && !(error === 'no-key' && hasKey === false)) {
       const message = el('p', 'panel player-error', ERRORS[error] || ERRORS.unknown);
       message.setAttribute('role', 'alert');
@@ -716,7 +720,8 @@ const playerInspector = (() => {
   }
 
   api?.hasKey().then(({ value }) => {
-    hasKey = value;
+    hasKey = value.saved;
+    needsKey = value.needed;
     refreshPage();
   });
 
