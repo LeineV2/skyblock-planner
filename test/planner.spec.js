@@ -5,9 +5,10 @@ const path = require('node:path');
 function launch(userData) {
   const args = [`--user-data-dir=${userData}`];
   if (process.platform === 'linux') args.push('--no-sandbox');
+  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' }; // Nothing there: test this version, not a published one.
   return process.env.PLANNER_EXE
-    ? _electron.launch({ executablePath: process.env.PLANNER_EXE, args })
-    : _electron.launch({ args: [path.join(__dirname, '..'), ...args] });
+    ? _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
+    : _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
 }
 
 async function open(userData) {

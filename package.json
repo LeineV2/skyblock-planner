@@ -7,7 +7,7 @@
   "license": "MIT",
   "private": true,
   "repository": "github:verplent/skyblock-planner",
-  "main": "app/main.js",
+  "main": "app/boot.js",
   "scripts": {
     "start": "electron .",
     "test": "playwright test",
@@ -34,10 +34,8 @@
       "artifactName": "SkyBlock-Planner-Setup-${version}.${ext}"
     }
   },
-  "dependencies": {
-    "electron-updater": "^6.8.11"
-  },
   "devDependencies": {
+    "@electron/asar": "^3.4.1",
     "@playwright/test": "^1.66.1",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
