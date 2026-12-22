@@ -63,4 +63,29 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.asar.gz dist/update.json --target "$GITHUB_SHA" --title "SkyBlock Planner $VERSION" --generate-notes
+        run: |
+          last=$(gh release view --json tagName --jq .tagName)
+          gh release create "v$VERSION" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.asar.gz dist/update.json --target "$GITHUB_SHA" --title "SkyBlock Planner $VERSION" --generate-notes --notes-start-tag "$last"
+
+      # For apps set to "Update to Actions builds". The files of a run itself need a GitHub sign-in to
+      # download, so the newest build also goes into one pre-release. Forks are left out: anyone can
+      # open a pull request from a fork, and its code would run on people's PCs.
+      - name: Publish Actions build
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ github.event.pull_request.html_url || github.ref_name }}
+        run: |
+          tag=actions-build
+          gh release view $tag > /dev/null 2>&1 ||
+            gh release create $tag --prerelease --target main --title "Newest Actions build" --notes "The first build is being uploaded."
+          # A slow run must not replace the build of a newer one.
+          current=$(gh release view $tag --json assets --jq '.assets[].name' | sed -n 's/^SkyBlock-Planner-Update-.*\.\([0-9]*\)\.asar\.gz$/\1/p' | sort -n | tail -1)
+          if [ "${current:-0}" -gt "$GITHUB_RUN_NUMBER" ]; then echo "Build $current is newer"; exit 0; fi
+          # update.json goes last, so that it never names a file that is not there yet.
+          gh release upload $tag dist/*.exe dist/*.asar.gz --clobber
+          gh release upload $tag dist/update.json --clobber
+          gh release edit $tag --prerelease --notes "Version $VERSION, built from $SOURCE. Only for apps that have **Update to Actions builds instead of releases** turned on, and it can contain unfinished work. Everyone else should use the [latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)."
+          gh release view $tag --json assets --jq '.assets[].name' | tr -d '\r' | { grep -v -e "-$VERSION\." -e '^update.json$' || true; } |
+            while read -r old; do gh release delete-asset $tag "$old" --yes; done

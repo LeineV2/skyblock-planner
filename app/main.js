@@ -5,6 +5,7 @@ const startNotifications = require('./notifications.js');
 const startPlayers = require('./players.js');
 const startTimer = require('./timer.js');
 const startUpdater = require('./updater.js');
+const updateSettings = require('./update-settings.js');
 const { version } = require('../package.json'); // app.getVersion() is the installed version, not a downloaded one.
 
 const SRC = path.join(__dirname, '..', 'src');
@@ -48,6 +49,15 @@ function createWindow() {
 
 // Called by boot.js.
 module.exports = function main(updates) {
+  const older = updateSettings.goBackFrom(version, updates);
+  if (older) {
+    try {
+      return require(older)(updates);
+    } catch (error) {
+      console.error('The older version does not start:', error);
+    }
+  }
+
   protocol.registerSchemesAsPrivileged([
     { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
   ]);

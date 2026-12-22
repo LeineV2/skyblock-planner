@@ -35,6 +35,7 @@ body .top #timerButton[aria-pressed=true]{border-color:var(--accent);color:var(-
 .settings-menu .eyebrow{padding:4px 10px}.settings-menu .eyebrow:not(:first-child){margin-top:8px;padding-top:12px;border-top:1px solid var(--edge)}
 .top .settings-menu button,.settings-menu label,.settings-menu #mpThemeButton,html[data-mp-theme=burgundy] .settings-menu #mpThemeButton{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:38px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;box-shadow:none;color:var(--text);font-family:inherit;font-size:14px;font-weight:500;line-height:1.3;text-align:left;cursor:pointer}
 #mpThemeLabel{margin-left:auto;color:var(--tint)}
+#updateSettings:not([hidden]){display:grid;gap:4px}#updateSettings .eyebrow{margin-top:8px;padding-top:12px;border-top:1px solid var(--edge)}#updateSettings input{flex:none}
 
 /* Sidebar */
 .side{padding:18px 12px 24px;background:#141416;border-right:1px solid var(--edge);box-shadow:none;scrollbar-width:thin}
