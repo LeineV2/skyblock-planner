@@ -14,11 +14,12 @@
   let started = false; // Running or paused, so not a fresh timer.
   let ring = null;
   let audio = null;
+  let shown = null; // The second on screen.
 
   const remaining = () => (endsAt === null ? left : Math.max(0, (endsAt - Date.now()) / 1000));
 
   function draw() {
-    const seconds = Math.ceil(remaining());
+    const seconds = shown = Math.ceil(remaining());
     const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
     units.forEach((unit, i) => { unit.textContent = i ? String(parts[i]).padStart(2, '0') : parts[i]; });
     $('left').style.width = `${Math.min(100, (remaining() / full) * 100)}%`;
@@ -120,7 +121,7 @@
   setInterval(() => {
     if (endsAt === null) return;
     if (remaining() === 0) finish();
-    draw();
+    if (ring || Math.ceil(remaining()) !== shown) draw(); // Nothing to redraw within a second.
   }, 100);
   draw();
 })();

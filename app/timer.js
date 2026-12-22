@@ -1,6 +1,7 @@
 // The timer overlay: a small window that stays on top of the game. src/js/timer.js runs the timer itself.
 const { app, BrowserWindow, ipcMain, screen } = require('electron');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const SIZE = { width: 268, height: 116 };
@@ -28,6 +29,19 @@ module.exports = function startTimer({ window, url }) {
     if (!window.isDestroyed()) window.webContents.send('timer-open', Boolean(overlay));
   }
 
+  // Windows favours the program in front, so the few processes that draw the timer get a higher priority.
+  function prioritize(level) {
+    if (process.platform !== 'win32') return;
+    for (const { pid, type } of app.getAppMetrics()) {
+      if (!['Browser', 'GPU', 'Tab'].includes(type)) continue;
+      try {
+        os.setPriority(pid, level);
+      } catch (error) {
+        console.error(`Priority of ${type} not changed:`, error.message);
+      }
+    }
+  }
+
   function open() {
     overlay = new BrowserWindow({
       ...SIZE,
@@ -46,7 +60,10 @@ module.exports = function startTimer({ window, url }) {
     overlay.setAlwaysOnTop(true, 'screen-saver');
     overlay.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     overlay.webContents.on('will-navigate', (event) => event.preventDefault());
-    overlay.once('ready-to-show', () => overlay?.showInactive());
+    overlay.once('ready-to-show', () => {
+      overlay?.showInactive();
+      prioritize(os.constants.priority.PRIORITY_ABOVE_NORMAL);
+    });
     overlay.on('close', () => {
       const [x, y] = overlay.getPosition();
       try {
@@ -57,6 +74,7 @@ module.exports = function startTimer({ window, url }) {
     });
     overlay.on('closed', () => {
       overlay = null;
+      prioritize(os.constants.priority.PRIORITY_NORMAL);
       report();
     });
     overlay.loadURL(url);

@@ -51,6 +51,13 @@ module.exports = function main(updates) {
     { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
   ]);
 
+  // A focused game can take the whole graphics card, and the timer overlay would then only be redrawn
+  // every few seconds. Drawing on the processor keeps it going, and leaves the graphics card to the game.
+  app.disableHardwareAcceleration();
+  // Windows also slows down windows that are covered or not in use.
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+
   if (!app.requestSingleInstanceLock()) {
     app.quit();
   } else {
