@@ -18,22 +18,23 @@ CATACOMBS:['wither_rose','Enter through the Dungeon Hub. Choose a class, clear r
 RIFT:['ender_eye','Enter through the Wizard Tower. Watch your remaining time and secure each area’s objectives before moving on. Use the checklist to plan your next visit.','RIFT_NECKLACE_INSIDE RIFT_PRISM','']},
 label=k=>skills[k]?.name||({CATACOMBS:'Catacombs',SLAYER:'Slayer',RIFT:'The Rift',index:'Item library',sources:'Data & credits'}[k]||k.replaceAll('_',' ')),
 view=$('v7View'),small=s=>el('div','small',s),box=(p,c='panel nine')=>p.appendChild(el('section',c)),title=(p,t)=>p.appendChild(el('h2','',t)),
+real=k=>db.alias[k]||k, // ids of merged duplicates lead to the entry that was kept
 mem=()=>state.atlas9??={pins:[],progress:{},done:{}}, clean=s=>String(s).replace(/[\ue000-\uf8ff]|§./g,'').trim(),
-pic=(k)=>{let a=items[k],im=el('img','px9'),base=a?.m||names[k]?.[0]||k;im.alt='';im.src=(a&&source26(a.n))||'data:image/png;base64,'+(pics[base]||pics[{skull:'player_head',dye:'lapis_lazuli',record_13:'music_disc_13',fish:'cod',wooden_slab:'oak_planks',double_plant:'sunflower',nether_stalk:'nether_wart',log:'oak_log'}[base]]||pics[base==='skull'?'ender_pearl':'book']);return im},
+pic=(k)=>{let a=items[k],im=el('img','px9'),base=a?.m||names[k]?.[0]||k;im.alt='';im.src=libraryIcon(LIBRARY_ICONS.id,k)||(a&&source26(a.n))||'data:image/png;base64,'+(pics[base]||pics[{skull:'player_head',dye:'lapis_lazuli',record_13:'music_disc_13',fish:'cod',wooden_slab:'oak_planks',double_plant:'sunflower',nether_stalk:'nether_wart',log:'oak_log'}[base]]||pics[base==='skull'?'ender_pearl':'book']);return im},
 fold=(p,t)=>{let d=p.appendChild(el('details','fold9'));d.append(el('summary','',t));return d},
 button=(p,n,f,c='')=>p.appendChild(btn(n,f,c)),field=(p,t,v,fn)=>{let l=p.appendChild(el('label','field9',t)),i=l.appendChild(el('input'));i.type='number';i.min=0;i.inputMode='decimal';i.value=v;i.oninput=()=>fn(Math.max(0,Number(i.value)||0));return i},
 select=(p,t,options,v,fn)=>{let l=p.appendChild(el('label','field9',t)),s=l.appendChild(el('select'));for(let [x,n] of entries(options))s.add(new Option(n,x));s.value=v;s.onchange=()=>fn(s.value);return s},
 grid=p=>box(p,'grid9'),top=p=>box(p,'row9'),norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),all=keys(items).sort((a,b)=>items[a].n.localeCompare(items[b].n)),index=all.map(k=>[k,norm(items[k].n),norm(k)]),
-find=q=>{let s=norm(q);return !s?all:index.filter(([k,n,i])=>n.includes(s)||i.includes(s)).sort((a,b)=>rank(a)-rank(b)).map(a=>a[0]);function rank([k,n,i]){return k===q||n===s?0:i===s?1:n.startsWith(s)?2:3}},
+find=q=>{q=real(q);let s=norm(q);return !s?all:index.filter(([k,n,i])=>n.includes(s)||i.includes(s)).sort((a,b)=>rank(a)-rank(b)).map(a=>a[0]);function rank([k,n,i]){return k===q||n===s?0:i===s?1:n.startsWith(s)?2:3}},
 tier=a=>{let e=el('small','tier9',a.tier?.replaceAll('_',' ')||a.category||'');e.style.color=({LEGENDARY:'#ffc044',EPIC:'#de90ff',RARE:'#7ebaff',UNCOMMON:'#79eb95',MYTHIC:'#ff87e0',DIVINE:'#6ff'})[a.tier]||'#ddd';return e};
 let route={},stack=[],qtext='',category='',rarity='',limit=40;
-function go(k,id='',back=false){if(!back){if(page==='v7'&&v7Page==='atlas')stack.push({...route,y:scrollY});else stack=[]}route={k,id};v7Go('atlas');window.scrollTo(0,0)}
+function go(k,id='',back=false){id=real(id);if(!back){if(page==='v7'&&v7Page==='atlas')stack.push({...route,y:scrollY});else stack=[]}route={k,id};v7Go('atlas');window.scrollTo(0,0)}
 function previous(){let r=stack.pop();if(!r)return $('s78-home').click();go(r.k,r.id,true);window.scrollTo(0,r.y)}
-function item(p,k,count){let a=items[k];if(!a){p.append(small((count?fmt(count)+' × ':'')+label(k)));return}
+function item(p,k,count){k=real(k);let a=items[k];if(!a){p.append(small((count?fmt(count)+' × ':'')+label(k)));return}
 let b=button(p,'',()=>go('item',k),'tile9');b.append(pic(k),el('span','',(count?fmt(count)+' × ':'')+a.n),tier(a));b.title=k;return b}
 function table(p,rows){let t=box(p,'scroll9').appendChild(el('table'));rows.forEach((r,i)=>{let tr=t.insertRow();for(let x of r)tr.append(el(i?'td':'th','',clean(x??'')))})}
 function tabset(p,key){for(let [n,r] of entries(tables[key]||{})){let d=fold(p,n+'  ·  '+label(key).replace('%27',"'"));table(d,r)}}
-function pinlist(p){let a=mem().pins.filter(k=>items[k]);if(a.length){let d=box(p);title(d,'Saved from the library');let g=grid(d);a.forEach(k=>item(g,k))}}
+function pinlist(p){let m=mem();m.pins=[...new Set(m.pins.map(real))];let a=m.pins.filter(k=>items[k]);if(a.length){let d=box(p);title(d,'Saved from the library');let g=grid(d);a.forEach(k=>item(g,k))}}
 function pin(p,k){let m=mem(),on=m.pins.includes(k);let b=button(p,on?'◆  Saved':'◇  Save item',()=>{m.pins=on?m.pins.filter(x=>x!==k):[...m.pins,k];save();b.remove();pin(p,k)},on?'active':'')}
 function search(i,out,full=false){
  let pos=-1;
@@ -41,6 +42,7 @@ function search(i,out,full=false){
  let s=norm(q);if(!s)return;for(let k of keys(names))if(norm(label(k)).includes(s)||k==='CATACOMBS'&&'dungeoneering'.includes(s))card(out,k);
  let legacy=v7Find(q),hits=find(q);
  for(let k of hits.slice(0,6))item(out,k);
+ let listed=new Set(hits.slice(0,6).map(k=>norm(items[k].n)));legacy=legacy.filter(n=>!listed.has(norm(n)));
  for(let n of legacy.slice(0,8)){let b=button(out,'',()=>v7Detail(n),'tile9');b.append(itemIcon(n),el('span','',n),small('Mining'))}
  for(let m of mobFind(q).slice(0,4))out.append(mobCard(m,'v7-result'));
  button(out,'All matches in library · '+fmt(hits.length),()=>{qtext=q;rarity=category='';limit=40;go('index')})
@@ -53,6 +55,7 @@ function pretty(v){if(v===null)return '—';if(typeof v==='number')return fmt(v)
 function detail(k){let a=items[k],p=box(view),head=top(p);head.append(pic(k),tier(a),small(k));pin(head,k);
  if(k.endsWith('_NPC')&&!a.offers&&!a.l.length)p.append(small('No shop offers are listed for this NPC.'));if(a.category)p.append(small(label(a.category)));if(a.l.length)p.append(el('p','lore9',a.l.join('\n')));if(a.hint)p.append(small(a.hint));
  if(D[a.n])button(p,'Mining planner  →  '+a.n,()=>{state.selected=a.n;page='recipe';render()});
+ else if(v7All().includes(a.n))button(p,'Planner details  →  '+a.n,()=>v7Detail(a.n));
  for(let [key,v] of entries(a))if(!['tier','category','l','n','hint','m','routes','use','offers','loot'].includes(key)&&pretty(v)){let d=fold(p,label(key).replace(/^./,x=>x.toUpperCase()));if(typeof v==='object'&&!Array.isArray(v))table(d,entries(v).map(([n,x])=>[label(n),pretty(x)]).map((r,i)=>r).reduce((a,r)=>[...a,r],[['Property','Value']]));else d.append(el('p','',pretty(v)))}
  if(a.offers){let c=box(view);title(c,'Shop inventory');c.append(small('Select an item for prices and ingredients.'));let g=grid(c);for(let id of new Set(a.offers))item(g,id)}
  if(a.loot){let c=box(view);title(c,'Recorded drops');for(let [id,ch] of a.loot){let line=top(c);item(line,id);if(ch)line.append(small(ch))}}
@@ -98,7 +101,7 @@ function skill(k){
  let s=box(view);title(s,'Field guide');let g=grid(s);for(let id of ids.split(' '))if(items[id])item(g,id);
  for(let n of [label(k),...related.split(' ')])tabset(s,n);collection(k)
 }
-function credits(){let p=box(view);title(p,'Offline snapshot');p.append(el('p','',fmt(db.apiCount)+' Hypixel item records combined with NEU variants, mobs, NPCs and other IDs. Some items have no source data. Base icons can represent multiple variants. XP calculations use base values. Pet templates show variable stats where no fixed value exists.'),small('Hypixel resources · items, skills, collections, election · '+new Date(db.date).toLocaleDateString()),small('NotEnoughUpdates-REPO · MIT · see included license. Minecraft base icons via PrismarineJS. Independent fan project.'),small('Adapted data © Hypixel SkyBlock Wiki contributors, CC BY-SA 4.0. Tables have been shortened and reformatted. See SOURCES.txt for URLs and license.'));for(let k of keys(tables)){let d=fold(p,label(k));tabset(d,k)}}
+function credits(){let p=box(view);title(p,'Offline snapshot');p.append(el('p','',fmt(db.apiCount)+' Hypixel item records combined with NEU variants, mobs, NPCs and other IDs. Some items have no source data. XP calculations use base values. Pet templates show variable stats where no fixed value exists.'),small('Hypixel resources · items, skills, collections, election · '+new Date(db.date).toLocaleDateString()),small('NotEnoughUpdates-REPO · MIT · see included license. Minecraft base icons via PrismarineJS. Independent fan project.'),small('Adapted data © Hypixel SkyBlock Wiki contributors, CC BY-SA 4.0. Tables have been shortened and reformatted. See SOURCES.txt for URLs and license.'));for(let k of keys(tables)){let d=fold(p,label(k));tabset(d,k)}}
 const old=v7Render;v7Render=function(){if(v7Page==='pinned'){old();pinlist(view);return}if(v7Page==='globalSearch'){view.replaceChildren();let p=box(view);title(p,'Search SkyBlock');let i=p.appendChild(el('input','search'));i.placeholder='Skills, items, mobs and trails';search(i,box(p,'results9'));i.focus();return}if(v7Page!=='atlas')return old();
  v7Counters=[];view.replaceChildren();let {k,id}=route,bar=top(view);button(bar,stack.length?'← Back':'⌂ Home',previous);bar.append(small('SKYBLOCK   /   '+(k==='item'?'ITEM LIBRARY':'PLANNER')));let h=box(view,'banner9');h.append(pic(k==='item'?id:names[k]?k:'book'),el('h1','',k==='item'?items[id].n:label(k)));
  if(k==='item')detail(id);else if(k==='index')library();else if(k==='sources')credits();else skill(k)};
