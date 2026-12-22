@@ -45,7 +45,9 @@ Open **Notifications** in the settings menu to get a pop-up before an event star
 
 **Player inspector** in the sidebar shows any player by Minecraft name: skills, Slayers, dungeons, networth, bank, armor, inventory, ender chest, backpacks, bags and pets. Click **Mark player** to open someone with one click next time.
 
-- Hypixel only gives player profiles to apps with an API key. The planner can get them from its own small server, which has one: [`server`](server/README.md) explains how to set it up. Without that server, or when it can't answer, the planner uses your own key. Get one for free at [developer.hypixel.net](https://developer.hypixel.net/) and paste it into the page once. The app encrypts it on your PC, sends it only to Hypixel and leaves it out of backups. Never put a key into this repository.
+- Players load without an API key, through the same Hypixel proxy that the [Stray](https://github.com/camberX/Stray) mod uses (`hypixel.odtheking.com`). If it can't answer, the planner uses its own small server, which has a key ([`server`](server/README.md) explains how to set it up), or your own key. Get one for free at [developer.hypixel.net](https://developer.hypixel.net/) and paste it into the page once. The app encrypts it on your PC, sends it only to Hypixel and leaves it out of backups. Never put a key into this repository.
+- With a key or the server, the museum counts toward the networth too. The proxy has no museum.
+- Click **Load … into HOTM Calculator** under Heart of the Mountain to copy one of the player's HOTM trees into an empty loadout of the HOTM Calculator. When Hypixel leaves out a player's HOTM XP, the tier is estimated from their perks and powder and shown as ~N.
 - The networth comes from [SkyHelper-Networth](https://github.com/Altpapier/SkyHelper-Networth) and its price list, so it can differ a little from other sites.
 - Players choose in the game which parts of their profile others can see. The page says when something is hidden.
 

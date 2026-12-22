@@ -47,7 +47,16 @@ const member = {
     selected_dungeon_class: 'mage',
     secrets: 321,
   },
-  skill_tree: { experience: { mining: 12_500 } },
+  skill_tree: {
+    experience: { mining: 12_500 },
+    selected_skill_tree_slot: { mining: 2 },
+    mining_2: { custom_name: 'Gemstones' },
+    nodes: {
+      mining: { mining_speed: 50, toggle_mining_speed: true, efficient_miner: 100, core_of_the_mountain: 10 },
+      mining_2: { mining_speed: 50, mining_fortune: 40, luck_of_the_cave: 45, miners_blessing: 1, anomalous_desire: 1, core_of_the_mountain: 10 },
+      mining_3: { core_of_the_mountain: 10 },
+    },
+  },
   mining_core: { powder_mithril: 1000, powder_spent_mithril: 4000 },
   accessory_bag_storage: { highest_magical_power: 900, selected_power: 'silky' },
   collection: { WHEAT: 5000 },
@@ -70,10 +79,10 @@ const hiddenProfiles = [{ profile_id: 'secret', cute_name: 'Kiwi', selected: tru
 
 // ---- A server in place of Mojang, Hypixel and the price list ----
 
-let server, url, calls, limited, noPrices;
+let server, url, calls, limited, noPrices, proxyDown;
 
 test.beforeAll(async () => {
-  const names = { tester: UUID, friend: FRIEND };
+  const names = { tester: UUID, friend: FRIEND, newbie: 'c'.repeat(32) };
   const routes = {
     'api.mojang.com': (route) => {
       const id = names[path.basename(route.pathname)];
@@ -84,6 +93,12 @@ test.beforeAll(async () => {
       return { id, name: id === UUID ? 'Tester' : 'Friend', properties: [] };
     },
     'raw.githubusercontent.com': () => (noPrices ? 500 : { HYPERION: 1_000_000_000, TERMINATOR: 500_000_000, ENCHANTED_DIAMOND: 1000, LEGENDARY_TIGER: 9_000_000, LVL_1_LEGENDARY_TIGER: 9_000_000, LVL_100_LEGENDARY_TIGER: 20_000_000 }),
+    // The keyless proxy that Stray uses: Hypixel's answer, without a key.
+    'hypixel.odtheking.com': (route) => {
+      if (proxyDown) return 502;
+      const uuid = path.basename(route.pathname);
+      return { success: true, profiles: uuid === UUID ? profiles : uuid === FRIEND ? hiddenProfiles : null };
+    },
     'api.hypixel.net': (route, key) => {
       if (route.pathname.endsWith('/resources/skyblock/items')) return { success: true, items: [{ id: 'HYPERION', name: 'Hyperion', tier: 'LEGENDARY', category: 'SWORD' }] };
       if (key !== KEY) return 403;
@@ -106,7 +121,7 @@ test.beforeAll(async () => {
 test.afterAll(() => server.close());
 test.beforeEach(() => {
   calls = [];
-  limited = noPrices = false;
+  limited = noPrices = proxyDown = false;
 });
 
 async function open(userData, playerServer = '') {
@@ -139,14 +154,10 @@ const level = (page, name) => page.locator('.player-level', { hasText: name }).l
 
 test('a player shows their stats, networth, bank and items', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
-  // Without a key the page says what is missing, and opens the player once it has one.
-  await find(page, 'Tester');
-  await expect(page.locator('.player-error')).toContainText('has no Hypixel API key');
-  await expect(page.getByLabel('Hypixel API key')).toBeFocused();
-  await saveKey(page, KEY.replace('0', '9'));
-  await expect(page.locator('.player-key')).toContainText('Hypixel does not know this key');
-  await saveKey(page);
+  // No key is needed: the keyless proxy answers.
   await expect(page.locator('.player-key')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'API key' })).toBeVisible();
+  await find(page, 'Tester');
   await expect(page.locator('.player-error')).toHaveCount(0);
 
   await expect(page.locator('.player-head h2')).toHaveText('Tester');
@@ -195,7 +206,8 @@ test('a player shows their stats, networth, bank and items', async ({}, info) =>
   await page.getByLabel('Profile').selectOption('old');
   await expect(tile(page, 'Bank')).toContainText('Hidden');
   await expect(tile(page, 'SkyBlock level')).toContainText('1');
-  expect(calls.filter((call) => call.includes('/skyblock/profiles')).length).toBe(1); // Both came with one answer.
+  expect(calls.filter((call) => call.includes('odtheking')).length).toBe(1); // Both came with one answer.
+  expect(calls.filter((call) => call.includes('api.hypixel.net/v2/skyblock/')).length).toBe(0);
   expect(errors).toEqual([]);
   await app.close();
 });
@@ -203,7 +215,6 @@ test('a player shows their stats, networth, bank and items', async ({}, info) =>
 test('marked players open with one click, also after a restart', async ({}, info) => {
   const profile = info.outputPath('profile');
   let { app, page, errors } = await open(profile);
-  await saveKey(page);
   await find(page, 'tester');
   await page.getByRole('button', { name: 'Mark player' }).click();
   await expect(page.locator('.player-mark')).toHaveText(['Tester×']);
@@ -215,9 +226,7 @@ test('marked players open with one click, also after a restart', async ({}, info
   ({ app, page, errors } = await open(profile));
   const panel = page.locator('.player-key');
   await expect(page.locator('.player-mark')).toHaveCount(1);
-  // Windows always keeps the key. Linux can only do so with a keyring.
-  if (process.platform === 'win32') await expect(panel).toHaveCount(0);
-  else if (await panel.count()) await saveKey(page);
+  await expect(panel).toHaveCount(0);
   await page.locator('.player-mark-open').click();
   await expect(page.locator('.player-head h2')).toHaveText('Tester');
   await page.getByRole('button', { name: 'Remove Tester' }).click();
@@ -228,7 +237,6 @@ test('marked players open with one click, also after a restart', async ({}, info
 
 test('hidden data, unknown names and Hypixel’s limit are explained', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
-  await saveKey(page);
   noPrices = true;
   await find(page, 'friend');
   await expect(page.locator('.player-head h2')).toHaveText('Friend');
@@ -242,14 +250,28 @@ test('hidden data, unknown names and Hypixel’s limit are explained', async ({}
   await expect(page.locator('.player-error')).toContainText('no Minecraft player');
   await find(page, 'no such name');
   await expect(page.locator('.player-error')).toContainText('no Minecraft player');
-  limited = true;
+  await find(page, 'newbie');
+  await expect(page.locator('.player-error')).toContainText('no SkyBlock profile');
+
+  // When the proxy fails, the page offers the own key, which then does the work.
+  proxyDown = true;
   await find(page, 'tester');
+  await expect(page.locator('.player-error')).toContainText('player service does not answer');
+  await expect(page.getByLabel('Hypixel API key')).toBeVisible();
+  await saveKey(page, KEY.replace('0', '9'));
+  await expect(page.locator('.player-key')).toContainText('Hypixel does not know this key');
+  await saveKey(page);
+  await expect(page.locator('.player-head h2')).toHaveText('Tester');
+  await expect(page.locator('.player-error')).toHaveCount(0);
+  limited = true;
+  await page.getByRole('button', { name: 'Refresh' }).click(); // Past the kept answer.
   await expect(page.locator('.player-error')).toContainText('limit');
   expect(errors).toEqual([]);
   await app.close();
 });
 
-test('with the planner’s own server no key is needed', async ({}, info) => {
+test('when the proxy fails, the planner’s own server steps in', async ({}, info) => {
+  proxyDown = true;
   let status = 200;
   const queries = [];
   const own = http.createServer((request, response) => {
@@ -281,4 +303,42 @@ test('with the planner’s own server no key is needed', async ({}, info) => {
   expect(errors).toEqual([]);
   await app.close();
   own.close();
+});
+
+test('a player’s HOTM tree loads into the HOTM Calculator', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  await find(page, 'tester');
+  const buttons = page.locator('.player-hotm button');
+  await expect(buttons).toHaveText(['Load tree 1 into HOTM Calculator', 'Load Gemstones into HOTM Calculator']); // The empty third is left out.
+  await expect(buttons.nth(1)).toHaveClass(/player-main/); // The tree in use.
+  await buttons.nth(1).click();
+  await expect(page.locator('#hotmView')).toBeVisible();
+  await expect(page.locator('#hotmMessage')).toContainText('Loaded Tester’s “Gemstones” into loadout 1. Tester’s “Gemstones” is from a HOTM 3 player with Core of the Mountain 10.');
+  await expect(page.locator('#hotmMessage')).toContainText('Not in this calculator: anomalous desire.');
+  await expect(page.locator('#hotmLoadoutInfo')).toContainText('from a HOTM 3 player'); // It stays with the loadout.
+  const levels = await page.evaluate(() => state.hotmLoadouts[0].levels);
+  expect(levels).toEqual({ 'Mining Speed': 50, 'Mining Fortune': 40, 'Luck of the Cave': 45, "Miner's Blessing": 1 });
+
+  // The next tree goes into the next empty loadout, so nothing is overwritten.
+  await page.locator('#historyBack').click();
+  await page.locator('.player-hotm button').first().click();
+  await expect(page.locator('#hotmMessage')).toContainText('into loadout 2.');
+  expect(await page.evaluate(() => state.hotmLoadouts[1].levels)).toEqual({ 'Mining Speed': 50, 'Efficient Miner': 100 });
+  expect(await page.evaluate(() => Object.keys(state.hotmLoadouts[0].levels).length)).toBe(4);
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('without HOTM XP, the tier is estimated from the perks', async ({}, info) => {
+  const xp = member.skill_tree.experience;
+  member.skill_tree.experience = { mining: 0 };
+  try {
+    const { app, page, errors } = await open(info.outputPath('profile'));
+    await find(page, 'tester');
+    await expect(level(page, 'Heart of the Mountain')).toHaveText('~8'); // Miner's Blessing is on tier 8.
+    expect(errors).toEqual([]);
+    await app.close();
+  } finally {
+    member.skill_tree.experience = xp;
+  }
 });
