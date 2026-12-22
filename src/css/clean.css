@@ -22,7 +22,8 @@ main>*{width:100%}
 .top-search>svg{position:absolute;left:13px;top:10px;color:var(--muted);pointer-events:none}
 .top-search .search{height:40px;margin:0;padding:0 14px 0 42px;border-radius:10px;background:var(--surface-2);border-color:var(--edge);font-size:14px;box-shadow:none}
 #v7matches,#v7matches:not(:empty){position:absolute;top:calc(100% + 8px);left:0;right:0;margin:0;padding:10px;max-height:min(70vh,620px);overflow:auto;gap:4px;background:var(--surface-1);border:1px solid var(--edge-strong);border-radius:var(--radius);box-shadow:0 18px 44px #000a}
-#v7matches:empty,.top-search:not(:focus-within) #v7matches{display:none}
+#v7matches:empty,.top-search:not(:focus-within,.menu-open) #v7matches{display:none}
+#v7matches:focus{outline:none}
 #v7matches button{margin:0;padding:8px 10px;min-height:44px;border-color:transparent;background:none;font-size:14px}
 #v7matches .px9,#v7matches .item-icon{width:26px;height:26px;flex-basis:26px}
 #v7matches .skill9 strong{font-size:14px}

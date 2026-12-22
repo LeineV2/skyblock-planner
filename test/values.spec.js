@@ -111,8 +111,24 @@ test('a left click opens an item, a right click offers to open, pin or track it'
   await expect(menu.locator('button').nth(1)).toHaveText('✓ Pinned · unpin');
   await menu.getByText('Track value').click();
   expect(await page.evaluate(() => [state.atlas9.pins, state.values])).toEqual([['HYPERION'], ['HYPERION']]);
+
+  // The search results stay open behind the menu, and after it.
+  const results = page.locator('#v7matches');
+  await expect(results).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+  await expect(results).toBeVisible();
+  await search.fill('drill');
+  await results.locator('.tile9').nth(1).click({ button: 'right' });
+  await expect(menu).toBeVisible();
+  await results.locator('.tile9').nth(2).click({ button: 'right' });
+  await expect(menu).toBeVisible();
+  await expect(results).toBeVisible();
+  await results.click({ position: { x: 3, y: 3 } });
+  await expect(menu).toBeHidden();
+  await expect(results).toBeVisible();
+  await page.mouse.click(700, 5);
+  await expect(results).toBeHidden();
 
   // A left click on a search result opens the item right away.
   await search.fill('hyperion');

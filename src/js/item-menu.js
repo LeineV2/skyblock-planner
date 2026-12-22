@@ -8,6 +8,8 @@
   document.body.append(menu);
   let source = null; // the element whose menu is open
   let sourceTop = 0;
+  const searchBar = document.querySelector('.top-search'); // Shows its results only while it has the focus or this class.
+  v7Matches.tabIndex = -1; // A click between two results keeps the focus, so they stay open.
 
   function itemAt(element) {
     if (element.dataset.libraryItem) {
@@ -27,8 +29,11 @@
 
   function close(refocus) {
     if (menu.hidden) return;
+    // Focus goes back before the menu disappears with it, so the search results never lose it.
+    if (searchBar.contains(source)) v7Q.focus({ preventScroll: true });
+    else if (refocus && source.isConnected) source.focus();
+    searchBar.classList.remove('menu-open');
     menu.hidden = true;
-    if (refocus && source.isConnected) source.focus();
     source = null;
   }
 
@@ -37,6 +42,7 @@
     const byMouse = event.button === 2; // The menu key on the keyboard sends the same event.
     source = element;
     sourceTop = box.top;
+    searchBar.classList.toggle('menu-open', searchBar.contains(element));
 
     const entry = (text, action) => {
       const button = btn(text, action);
@@ -77,8 +83,7 @@
     if (!menu.contains(event.target)) close();
   });
   document.addEventListener('scroll', () => {
-    // The search results hide once the menu has the focus, so those have no place on the page to scroll away from.
-    if (source?.getClientRects().length && source.getBoundingClientRect().top !== sourceTop) close();
+    if (source && source.getBoundingClientRect().top !== sourceTop) close();
   }, true);
   window.addEventListener('resize', () => close());
   document.addEventListener('keydown', (event) => {
