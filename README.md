@@ -37,7 +37,7 @@ The clock button at the top right opens a small timer that stays on top of the g
 
 Open **Notifications** in the settings menu to get a pop-up before an event starts. Every event has its own switch, and you choose how long before the start it shows and whether it makes a sound.
 
-- The pop-up stays on top of the game under the same conditions as the timer overlay. It never takes the keyboard from the game.
+- The pop-up vanishes after 5 seconds. It stays on top of the game under the same conditions as the timer overlay. It never takes the keyboard from the game.
 - The planner has to be open, but it can be minimized.
 - Fishing Festival and Stock Exchange only show up while the mayor or minister has that perk, so they need an internet connection.
 
