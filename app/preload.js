@@ -12,6 +12,14 @@ contextBridge.exposeInMainWorld('plannerTimer', {
   onChange: (listener) => ipcRenderer.on('timer-open', (event, open) => listener(open)),
 });
 
+contextBridge.exposeInMainWorld('plannerNotifications', {
+  show: (notes, sound) => ipcRenderer.send('notifications-show', notes, sound),
+  // For the pop-up itself.
+  current: () => ipcRenderer.invoke('notifications-current'),
+  dismiss: (id) => ipcRenderer.send('notifications-dismiss', id),
+  onChange: (listener) => ipcRenderer.on('notifications-current', (event, notes) => listener(notes)),
+});
+
 // Every call answers { ok: true, value } or { ok: false, code }. The page never gets to see the API key.
 contextBridge.exposeInMainWorld('plannerPlayers', {
   load: (name, profileId, refresh) => ipcRenderer.invoke('player-load', name, profileId, refresh),

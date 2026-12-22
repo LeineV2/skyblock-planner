@@ -1,6 +1,7 @@
 const { app, BrowserWindow, net, protocol, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const startNotifications = require('./notifications.js');
 const startPlayers = require('./players.js');
 const startTimer = require('./timer.js');
 const startUpdater = require('./updater.js');
@@ -72,6 +73,7 @@ module.exports = function main(updates) {
       startPlayers();
       createWindow();
       startTimer({ window: win, url: `${ORIGIN}/timer.html` });
+      startNotifications({ window: win, url: `${ORIGIN}/notification.html` });
       startUpdater({ window: win, version, updates });
     });
   }

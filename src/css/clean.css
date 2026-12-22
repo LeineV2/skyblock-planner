@@ -294,3 +294,14 @@ button.player-slot{border-color:color-mix(in srgb,currentColor 45%,transparent)}
 .player-pet{display:flex;align-items:center;gap:10px;padding:9px 12px;text-align:left}.player-pet>span:not(.tag){flex:1;min-width:0;display:grid}.player-pet .small{font-weight:400;font-size:12px}.player-pet .px9{width:32px;height:32px;flex:none}
 .player-tip{position:fixed;z-index:60;display:grid;max-width:min(420px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:hidden;padding:10px 12px;border:1px solid var(--edge-strong);border-radius:9px;background:#101012f5;font-size:13px;line-height:1.45;pointer-events:none}
 .player-tip>span{min-height:1.45em;white-space:pre-wrap}.player-tip-value{margin-top:6px;padding-top:6px;border-top:1px solid var(--edge);color:var(--gold)}
+
+/* Notifications */
+.notify-general{display:grid;gap:4px;max-width:560px}.notify-general>button{justify-self:start;margin-top:8px}.notify-general>p{margin:8px 0 0}
+.notify-switch{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}.notify-switch>:is(input,select){margin-left:auto;flex:none}
+.notify-switch .v713-icon{width:26px;height:26px;flex:none}
+.notify-switch input{appearance:none;position:relative;width:40px;height:22px;margin-block:0;border:1px solid var(--edge-strong);border-radius:11px;background:var(--surface-2);cursor:pointer;transition:background-color .16s}
+.notify-switch input::before{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:translate .16s}
+.notify-switch input:checked{border-color:var(--accent);background:var(--accent)}.notify-switch input:checked::before{translate:18px;background:var(--on-accent)}
+.notify-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:4px 32px}
+.notify-text{display:grid;min-width:0}.notify-text strong{font-weight:600}.notify-off .notify-grid{opacity:.5}
+.hero>.notify-link{margin-top:14px}

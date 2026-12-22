@@ -10,6 +10,8 @@ async function open(userData) {
     : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
   const page = await app.firstWindow();
   await page.waitForLoadState('load');
+  // An event pop-up would be another new window.
+  await page.evaluate(() => { state.notifications = { on: false }; save(); });
   return { app, page };
 }
 
