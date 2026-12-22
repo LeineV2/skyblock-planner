@@ -13,6 +13,8 @@ A Hypixel SkyBlock planner for Windows 11: recipes, skills, Slayers, dungeons, H
 
 The app looks for a new version each time it starts and downloads it in the background. Click **Update to …** at the top right to switch right away, or just carry on: the next start runs the new version. The button also checks for updates whenever you click it. Your progress stays. The version number is in the title bar.
 
+To get changes before they are released, turn on **Update to Actions builds instead of releases** in the settings menu. The app then follows the newest build of this repository's own branches that passed its tests in [GitHub Actions](https://github.com/verplent/skyblock-planner/actions), which can contain unfinished work. Builds of pull requests from forks are never offered. Turn it off to go back to the latest release.
+
 Versions up to 9.0.11 updated in another way that Windows could block. If you have one of those, install the latest release once by hand.
 
 ## Item value tracker
