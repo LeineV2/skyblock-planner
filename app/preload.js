@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('plannerUpdates', {
 });
 
 contextBridge.exposeInMainWorld('plannerWindow', {
+  platform: process.platform,
   setGlass: (on, place) => ipcRenderer.send('window-glass', on, place),
   minimize: () => ipcRenderer.send('window-minimize'),
   maximize: () => ipcRenderer.send('window-maximize'),

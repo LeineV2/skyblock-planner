@@ -29,7 +29,7 @@ html[data-mp-theme=glass]{overflow:hidden}
 [data-mp-theme=glass] .top:before{content:'';position:absolute;inset:5px 0 0;-webkit-app-region:drag}
 [data-mp-theme=glass] .side .brand{-webkit-app-region:drag}
 [data-mp-theme=glass] .top>*{position:relative;-webkit-app-region:no-drag}
-[data-mp-theme=glass][data-maximized] :is(.top:before,.side .brand){-webkit-app-region:no-drag}
+[data-mp-theme=glass][data-maximized]:not([data-platform=linux]) :is(.top:before,.side .brand){-webkit-app-region:no-drag}
 #windowButtons{display:flex;gap:2px;flex:none;margin-right:-16px}
 body .top #windowButtons button{display:grid;place-items:center;width:38px;height:38px;padding:0;border-color:transparent;background:none}
 body .top #windowButtons button:hover{background:var(--surface-2);border-color:var(--edge)}

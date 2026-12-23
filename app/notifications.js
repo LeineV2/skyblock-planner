@@ -41,9 +41,12 @@ module.exports = function startNotifications({ planner, url }) {
     created.setAlwaysOnTop(true, 'screen-saver');
     created.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     created.webContents.on('will-navigate', (event) => event.preventDefault());
-    created.once('ready-to-show', () => {
-      if (!created.isDestroyed()) created.showInactive();
-    });
+    const reveal = () => {
+      if (!created.isDestroyed() && !created.isVisible()) created.showInactive();
+    };
+    created.once('ready-to-show', reveal);
+    // On Linux with Wayland a hidden window is never drawn, so ready-to-show never comes.
+    if (process.platform === 'linux') created.webContents.once('did-finish-load', reveal);
     created.on('closed', () => {
       if (popup === created) popup = null;
     });

@@ -46,19 +46,26 @@ module.exports = function openPlanner({ origin, title }) {
       const report = () => {
         const full = created.isMaximized();
         // Otherwise the edge of the screen would resize the window instead of reaching the scrollbar.
-        created.setResizable(!full);
+        // Not on Linux: there a tiled window counts as maximized, and a window that can't be resized
+        // is taken out of the tiling, at a size that then can't be changed.
+        if (process.platform !== 'linux') created.setResizable(!full);
         created.webContents.send('window-maximized', full);
       };
       for (const event of ['maximize', 'unmaximize', 'restore']) created.on(event, report);
       created.webContents.on('did-finish-load', report);
     }
-    created.once('ready-to-show', () => {
-      if (created.isDestroyed()) return;
+    let shown = false;
+    const reveal = () => {
+      if (shown || created.isDestroyed()) return;
+      shown = true;
       if (maximized) created.maximize();
       if (!replaces) return;
       created.show();
       replaces.destroy();
-    });
+    };
+    created.once('ready-to-show', reveal);
+    // On Linux with Wayland a hidden window is never drawn, so ready-to-show never comes.
+    if (process.platform === 'linux') created.webContents.once('did-finish-load', reveal);
     created.on('closed', () => {
       if (win === created) planner.emit('closed');
     });
