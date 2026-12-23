@@ -7,11 +7,11 @@ const nbt = require('prismarine-nbt');
 const UUID = 'd'.repeat(32);
 const KEY = '12345678-1234-1234-1234-123456789abc';
 
-const item = (id) => ({
+const item = (id, extra = {}) => ({
   id: nbt.short(1),
   Count: nbt.byte(1),
   Damage: nbt.short(0),
-  tag: nbt.comp({ display: nbt.comp({ Name: nbt.string(id) }), ExtraAttributes: nbt.comp({ id: nbt.string(id) }) }),
+  tag: nbt.comp({ display: nbt.comp({ Name: nbt.string(id) }), ExtraAttributes: nbt.comp({ id: nbt.string(id), ...extra }) }),
 });
 function container(...items) {
   const data = nbt.writeUncompressed({ name: '', ...nbt.comp({ i: nbt.list(nbt.comp([...items, {}])) }) });
@@ -21,10 +21,12 @@ function container(...items) {
 const member = {
   leveling: { experience: 500 },
   player_data: {},
-  inventory: { inv_contents: container(item('ROGUE_SWORD'), ...['HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS'].map((part) => item(`YOUNG_DRAGON_${part}`)), item('WISE_DRAGON_BOOTS')) },
+  inventory: { inv_contents: container(item('ROGUE_SWORD'), ...['HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS'].map((part) => item(`YOUNG_DRAGON_${part}`)), item('WISE_DRAGON_BOOTS'),
+    // Back from the museum: a sword, a drill that may have been donated as an earlier one, and a piece of two sets.
+    ...['ASPECT_OF_THE_JERRY', 'MITHRIL_DRILL_2', 'BLAZE_BELT'].map((id) => item(id, { donated_museum: nbt.byte(1) }))) },
 };
 
-let server, url, museumDown;
+let server, url, museumDown, keyExpired;
 
 test.beforeAll(async () => {
   const profiles = [{ profile_id: 'main', cute_name: 'Apple', selected: true, members: { [UUID]: member } }];
@@ -36,7 +38,7 @@ test.beforeAll(async () => {
     'hypixel.odtheking.com': () => ({ success: true, profiles }),
     'api.hypixel.net': ({ pathname }) => {
       if (pathname.endsWith('/items')) return { success: true, items: [] };
-      if (pathname.endsWith('/museum')) return museumDown ? 502 : { success: true, members: { [UUID]: { value: 1, items: donated, special: [] } } };
+      if (pathname.endsWith('/museum')) return keyExpired ? 403 : museumDown ? 502 : { success: true, members: { [UUID]: { value: 1, items: donated, special: [] } } };
       return { success: true };
     },
   };
@@ -50,7 +52,7 @@ test.beforeAll(async () => {
   url = `http://127.0.0.1:${server.address().port}/`;
 });
 test.afterAll(() => server.close());
-test.beforeEach(() => { museumDown = false; });
+test.beforeEach(() => { museumDown = keyExpired = false; });
 
 async function open(userData) {
   const args = [`--user-data-dir=${userData}`];
@@ -114,43 +116,59 @@ test('the museum lists every donation with its XP and counts progress', async ({
   await app.close();
 });
 
-test('a saved player fills in the museum when there is an API key', async ({}, info) => {
+test('the museum syncs with the player saved in the settings', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
+  const panel = page.locator('.museum-player');
+  const count = page.locator('.museum-count');
   await page.locator('[data-skill="museum"]').click();
-  await expect(page.locator('.museum-source')).toContainText('save your player in the settings');
+  await expect(panel).toContainText('No player saved');
   await expect(page.getByText('Ready to donate', { exact: true })).toBeHidden();
+  await panel.getByRole('button', { name: 'Open settings' }).click();
+  await page.keyboard.type('tester');
+  await page.keyboard.press('Enter');
 
-  // Without a key only the items are known.
-  await page.locator('#settings > summary').click();
-  await page.getByLabel('Your player name').fill('tester');
-  await page.locator('#mySync').getByRole('button', { name: 'Save' }).click();
+  // Without a key only the marked items are known.
+  await expect(panel).toContainText('Apple · synced just now');
+  await expect(panel).toContainText('only shows a museum to apps with an API key');
+  await expect(count).toHaveText('2 / 647 donated');
+  await expect(box(page, 'Aspect of the Jerry')).toBeChecked();
+  await expect(box(page, 'Mithril Drill SX-R226')).toBeChecked();
+  await expect(box(page, 'Mithril Drill SX-R326')).not.toBeChecked();
+  await expect(row(page, 'Mithril Drill SX-R326')).toContainText('tick it if it was this one');
+  await expect(box(page, 'Blaze Armor')).not.toBeChecked();
   await expect(row(page, 'Rogue Sword')).toContainText('ready to donate');
-  await expect(page.locator('.museum-count')).toHaveText('0 / 647 donated');
   await page.keyboard.press('Escape');
   await page.getByText('Ready to donate', { exact: true }).click();
   await expect(page.locator('.museum-row .museum-item strong')).toHaveText(['Rogue Sword', 'Young Dragon Armor']);
   await page.getByText('Ready to donate', { exact: true }).click();
+  // A mark can be taken back.
+  await box(page, 'Aspect of the Jerry').uncheck();
+  await expect(count).toHaveText('1 / 647 donated');
 
-  await page.evaluate((key) => plannerPlayers.saveKey(key), KEY);
-  const sync = async () => {
-    await page.locator('#settings > summary').click();
-    await page.getByRole('button', { name: 'Sync now' }).click();
-    await expect(page.getByRole('button', { name: 'Sync now' })).toBeEnabled();
-    await page.keyboard.press('Escape');
-  };
-  await sync();
-  await expect(page.locator('.museum-source')).toContainText('Donated items come from Apple');
+  // With a key the real museum counts, and the marks don't matter any more.
+  await panel.getByRole('button', { name: 'Add API key' }).click();
+  await panel.getByLabel('Hypixel API key').fill(KEY);
+  await panel.getByRole('button', { name: 'Save key' }).click();
+  await expect(panel).toContainText('Your donated items are ticked from Apple’s museum.');
+  await expect(panel.getByRole('button', { name: 'Add API key' })).toBeHidden();
+  await expect(panel.locator('.player-key')).toHaveCount(0);
   for (const name of ['Pumpkin Dicer Mk. II', 'Pumpkin Dicer Mk. I', 'Superior Dragon Armor', 'Shadow Fury']) {
     await expect(box(page, name)).toBeChecked();
     await expect(box(page, name)).toBeDisabled();
   }
   await expect(box(page, 'Pumpkin Dicer Mk. III')).not.toBeChecked();
-  await expect(page.locator('.museum-count')).toHaveText('4 / 647 donated');
+  await expect(count).toHaveText('4 / 647 donated');
 
-  // They stay when the museum can't be loaded for once.
+  // It stays when it can't be loaded for once, and an expired key is explained.
   museumDown = true;
-  await sync();
-  await expect(page.locator('.museum-count')).toHaveText('4 / 647 donated');
+  await panel.getByRole('button', { name: 'Sync now' }).click();
+  await expect(panel).toContainText('could not be updated just now');
+  await expect(count).toHaveText('4 / 647 donated');
+  keyExpired = true;
+  await panel.getByRole('button', { name: 'Sync now' }).click();
+  await expect(panel).toContainText('It may have expired');
+  await expect(panel.getByRole('button', { name: 'Add API key' })).toBeVisible();
+  await expect(count).toHaveText('4 / 647 donated');
   expect(errors).toEqual([]);
   await app.close();
 });

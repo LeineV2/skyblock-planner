@@ -67,11 +67,28 @@
 
   const ticked = () => (state.museum && typeof state.museum === 'object' ? state.museum : {});
   let synced = new Set(); // The museum's ids from the saved player's profile.
+  // Without the museum itself: items that carry the game's mark for having been in it.
+  let marked = new Set();
+  let unsure = new Set(); // The mark survives an upgrade, so on these it may be from an earlier tier.
   function readSynced() {
-    synced = new Set((profileSync.current()?.museum || []).map((id) => (donations.has(id) ? id : byItem.get(id) || alias[id] || id)));
+    const player = profileSync.current();
+    const museumId = (id) => (donations.has(id) ? id : byItem.get(id) || alias[id] || id);
+    synced = new Set((player?.museum || []).map(museumId));
+    marked = new Set();
+    unsure = new Set();
+    if (player?.museum) return;
+    for (const id of (player?.donated || []).map(museumId)) {
+      // A piece of two sets doesn't say which of them was donated.
+      const sets = Object.keys(items[id]?.museum_data?.armor_set_donation_xp || {});
+      let donation = donations.get(sets.length ? sets.length === 1 && sets[0] : id);
+      if (donation?.lower.length) unsure.add(donation.key);
+      while (donation?.lower.length === 1) [donation] = donation.lower;
+      if (donation && !donation.lower.length) marked.add(donation.key);
+    }
   }
 
-  const own = ({ key }) => synced.has(key) || ticked()[key] === true;
+  // A mark can be corrected by hand, so false counts there.
+  const own = ({ key }) => synced.has(key) || (ticked()[key] ?? marked.has(key));
   // An upgrade counts for everything it is made from. This is the one that counts, or null.
   function through(donation) {
     for (let next = donations.get(donation.upper); next; next = donations.get(next.upper)) if (own(next)) return next;
@@ -88,6 +105,7 @@
     for (const id of ids) slots.set(items[id].category, slots.get(items[id].category) || Boolean(profileSync.count(id)));
     return [...slots.values()].every(Boolean);
   }
+  const isReady = (donation) => !isDone(donation) && !unsure.has(donation.key) && has(donation);
 
   // ---- The page ----
 
@@ -96,7 +114,7 @@
     const text = filter.text.trim().toLowerCase();
     return (!filter.category || donation.category === filter.category)
       && (!filter.open || !isDone(donation))
-      && (!filter.have || (!isDone(donation) && has(donation)))
+      && (!filter.have || isReady(donation))
       && (!text || [donation.name, donation.key, ...donation.ids.map((id) => items[id].n)].join('\n').toLowerCase().includes(text));
   };
 
@@ -126,7 +144,6 @@
       return add(fact, 'strong');
     });
     const next = add(root, 'p', 'small museum-next');
-    const source = add(root, 'p', 'small museum-source');
     const fold = add(root, 'details', 'fold9');
     add(fold, 'summary', '', 'All milestones and rewards');
     add(fold, 'p', 'small', `Every ${PER_MILESTONE} XP is a milestone. Each one gives +1% Bits and +2% bank interest. These give more:`);
@@ -154,10 +171,54 @@
         ? 'Everything is donated.'
         : `${fmt(left)} XP to milestone ${reached + 1}: ${[REWARDS[reached + 1], '+1% Bits, +2% bank interest'].filter(Boolean).join(', ')}.`;
       for (const [number, row] of rows) row.classList.toggle('museum-done', number <= reached);
+    };
+    return root;
+  }
+
+  // The player from the settings, and what their museum still needs to load.
+  function playerPanel() {
+    const root = el('section', 'panel museum-player');
+    const line = add(root, 'div', 'museum-player-line');
+    const who = add(line, 'div');
+    const name = add(who, 'strong');
+    const status = add(who, 'div', 'small');
+    status.setAttribute('role', 'status');
+    const key = btn('Add API key', () => {
+      const open = !form.firstChild;
+      form.replaceChildren(...(open ? [playerInspector.keyPanel(() => form.replaceChildren())] : []));
+      if (open) form.querySelector('input').focus();
+    });
+    const again = btn('', () => {
+      if (profileSync.me()) return profileSync.sync({ refresh: true });
+      $('settings').open = true;
+      document.querySelector('#mySync input')?.focus();
+    });
+    line.append(key, again);
+    const note = add(root, 'p', 'small museum-source');
+    const form = add(root, 'div');
+
+    const explain = ({ museum, museumError, profile }) => {
+      if (museum) return `Your donated items are ticked from ${profile.name}’s museum.${museumError ? ` It could not be updated just now: ${reason(museumError)}` : ''}`;
+      const some = 'Until then, only items that were in your museum and that you have back are ticked. Tick the others yourself.';
+      return `${reason(museumError)} ${some}`;
+    };
+    const reason = (code) => ({
+      'no-key': 'Hypixel only shows a museum to apps with an API key. Yours is free.',
+      'no-museum': 'Hypixel shows no museum for this profile. In the game, open SkyBlock Menu → Settings → API Settings and turn everything on.',
+    }[code || 'no-key'] || playerInspector.explain(code));
+
+    root.refresh = () => {
+      const saved = profileSync.me();
       const player = profileSync.current();
-      source.textContent = player?.museum
-        ? `Donated items come from ${player.profile.name}, your saved profile. You can also tick items yourself.`
-        : 'Tick what you have donated. To fill it in by itself, save your player in the settings and add a Hypixel API key in the Player inspector.';
+      name.textContent = saved ? saved.name : 'No player saved';
+      status.textContent = saved ? profileSync.status() : 'Save your Minecraft name in the settings, and your museum fills in by itself.';
+      again.textContent = saved ? 'Sync now' : 'Open settings';
+      again.disabled = profileSync.busy();
+      const open = Boolean(player) && (player.museumError ? ['no-key', 'bad-key'].includes(player.museumError) : !player.museum);
+      key.hidden = !open;
+      if (!open) form.replaceChildren();
+      note.textContent = player ? explain(player) : '';
+      note.hidden = !player;
     };
     return root;
   }
@@ -194,6 +255,7 @@
     box.onchange = () => {
       state.museum = { ...ticked() };
       if (box.checked) state.museum[donation.key] = true;
+      else if (marked.has(donation.key)) state.museum[donation.key] = false;
       else delete state.museum[donation.key];
       save();
       change();
@@ -227,13 +289,14 @@
       box.disabled = synced.has(donation.key) || Boolean(upgrade);
       box.title = synced.has(donation.key) ? 'In your museum' : upgrade ? `Counts through ${upgrade.name}` : '';
       row.classList.toggle('museum-done', done);
-      const ready = !done && has(donation);
+      const ready = isReady(donation);
       note.classList.toggle('museum-ready', ready);
       note.textContent = [
         words(donation.category),
         donation.ids.length > 1 ? `${donation.ids.length} pieces` : '',
         upgrade ? `Counts through ${upgrade.name}` : donation.upper && !done ? `${donations.get(donation.upper).name} counts for this too` : '',
         ready ? 'You have it, ready to donate' : '',
+        !done && unsure.has(donation.key) ? 'This one or an earlier tier was in your museum, tick it if it was this one' : '',
       ].filter(Boolean).join(' · ');
       more.textContent = now > donation.xp ? `+${now} with earlier tiers` : '';
     };
@@ -274,6 +337,7 @@
     // A tick only updates the rows, so that nothing jumps away under the mouse. A filter lists them anew.
     const refresh = () => {
       progress.refresh();
+      player.refresh();
       cards.refresh();
       have.hidden = !profileSync.current() && !filter.have;
       for (const row of list.children) row.refresh?.();
@@ -281,6 +345,7 @@
       count.textContent = `${fmt(found.length)} ${found.length === 1 ? 'entry' : 'entries'} · ${fmt(xpOf(left))} XP left in this list`;
     };
     const progress = summary();
+    const player = playerPanel();
     let found = [];
     const fill = () => {
       found = inOrder.filter(matches);
@@ -299,7 +364,7 @@
       readSynced();
       refresh();
     }];
-    view.replaceChildren(head, progress, cards, controls, count, list, el('p', 'small', 'A set is donated as a whole. Special items can be donated too, but give no XP, so they are not listed.'));
+    view.replaceChildren(head, player, progress, cards, controls, count, list, el('p', 'small', 'A set is donated as a whole. Special items can be donated too, but give no XP, so they are not listed.'));
   }
 
   const renderPage = v7Render;

@@ -60,7 +60,8 @@ Right-click any item in the planner and choose **Track value**. The tracker show
 
 **Museum** in the sidebar lists every item and set you can donate, with the SkyBlock XP it gives, your progress in each category and the next milestone.
 
-- Tick what you have donated. With a player saved in the settings and a Hypixel API key in the player inspector, your donated items are ticked by themselves, because the service that works without a key has no museum.
+- It syncs with **your player** from the settings. Hypixel only shows a museum to apps with an API key, so add your free one with **Add API key** on the page. Everything you donated is then ticked by itself.
+- Without a key, only items that were in your museum and that you have back are ticked, because the game marks them. An upgrade keeps the mark of the item it was made from, so there only the first tier is ticked. You can tick the rest by hand.
 - An upgrade also counts for the items it is made from, so ticking Pumpkin Dicer Mk. III ticks the two before it.
 - **Ready to donate** shows what is in your synced inventory and storage but not in the museum yet.
 

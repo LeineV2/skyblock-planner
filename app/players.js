@@ -238,6 +238,7 @@ async function readItem(item, list) {
     reskinned: Boolean(extra.skin),
     pet: pet && { type: pet.type, tier: pet.tier },
     runes: extra.runes,
+    donated: Boolean(extra.donated_museum), // Was in the museum and got taken out again.
     enchantments: extra.id === 'ENCHANTED_BOOK' ? extra.enchantments : undefined,
     // What was applied to the item, for the checklists of the trails.
     applied: {
@@ -435,11 +436,19 @@ async function loadPlayer(name, profileId, refresh) {
 
   // The museum only adds to the networth and the Museum page, so the rest is shown without it too.
   // The keyless proxy has no museum, so it needs the server or a key.
-  const museum = !canLoad() ? null : await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
+  let museumError = canLoad() ? null : 'no-key';
+  const museum = museumError ? null : await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
     { uuid: player.uuid, profile: profile.profile_id },
     `/v2/skyblock/museum?profile=${profile.profile_id}`,
   ), refresh)
-    .then(({ value }) => value.members?.[player.uuid], () => null);
+    .then(({ value }) => {
+      const mine = value.members?.[player.uuid] || null;
+      if (!mine?.items) museumError = 'no-museum'; // Nothing donated yet, or hidden by the player.
+      return mine;
+    }, (error) => {
+      museumError = error.code || 'unknown';
+      return null;
+    });
 
   const list = await networthReady();
   const bank = profile.banking?.balance ?? null;
@@ -465,6 +474,7 @@ async function loadPlayer(name, profileId, refresh) {
     bank,
     networth,
     museum: museum?.items ? Object.keys(museum.items) : null, // The ids of the donated items and sets.
+    museumError, // Why there is none.
     items,
     pets,
     // Only the parts of Hypixel's answer that the page shows.
