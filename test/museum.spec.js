@@ -118,6 +118,41 @@ test('the museum lists every donation with its XP and counts progress', async ({
   await app.close();
 });
 
+test('the XP from the game sets the total, and a whole list can be ticked', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  await page.locator('[data-skill="museum"]').click();
+  const field = page.getByLabel('Museum XP in the game');
+  await field.fill('9999');
+  await field.press('Enter');
+  await field.blur();
+  await expect(fact(page, 'SkyBlock XP')).toHaveText('0 / 3,698');
+  await field.fill('2.561');
+  await field.blur();
+  await expect(field).toHaveValue('2,561');
+  await expect(fact(page, 'SkyBlock XP')).toHaveText('2,561 / 3,698');
+  await expect(fact(page, 'SkyBlock levels')).toHaveText('25.61 / 36.98');
+  await expect(fact(page, 'Milestone')).toHaveText('25 / 40');
+  await expect(page.locator('.museum-next')).toContainText('39 XP to milestone 26');
+  await expect(page.locator('.museum-count')).toHaveText('0 / 647 ticked');
+
+  await box(page, 'Rogue Sword').check();
+  await page.locator('.museum-category', { hasText: 'Hunting' }).click();
+  await page.getByRole('button', { name: 'Tick all shown' }).click();
+  await expect(page.locator('.museum-count')).toHaveText('26 / 647 ticked');
+  await expect(page.locator('.museum-game')).toContainText('Your ticks add up to 109 XP, so 2,452 XP of donations are not ticked yet.');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.museum-count')).toHaveText('1 / 647 ticked');
+
+  await page.reload();
+  await page.locator('[data-skill="museum"]').click();
+  await expect(fact(page, 'SkyBlock XP')).toHaveText('2,561 / 3,698');
+  await field.fill('');
+  await field.blur();
+  await expect(fact(page, 'SkyBlock XP')).toHaveText('1 / 3,698');
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
 test('the museum syncs with the player saved in the settings', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
   const panel = page.locator('.museum-player');
