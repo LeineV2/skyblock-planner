@@ -14,6 +14,7 @@ Item and tier metadata via NEU. Essence and item artwork from the Hypixel SkyBlo
   
 Item library icons (`src/data/library-icons.js`), snapshot 22 December 2026: item images from the Hypixel SkyBlock Wiki, https://hypixelskyblock.minecraft.wiki/ ; heads and dyed armour drawn from the skins on https://textures.minecraft.net/ and Minecraft item textures.  
 Kat's upgrade costs, pet stats and pet abilities (`src/data/kat.js`) from Module:Pet/Data, https://hypixelskyblock.minecraft.wiki/w/Kat and the pet pages of the same wiki, 22 December 2026, CC BY-SA 4.0.  
+How to get each Rift item (`src/data/rift-obtaining.js`), rewritten from the item, NPC and mob pages of the same wiki, 23 December 2026, CC BY-SA 4.0. Which items belong to the Rift comes from the Hypixel API.  
 Player networth: [SkyHelper-Networth](https://github.com/Altpapier/SkyHelper-Networth) by Altpapier, MIT, with the prices of https://github.com/SkyHelperBot/Prices . Player data from the [Hypixel API](https://api.hypixel.net/), names and skins from Mojang.  
 Mining mob levels, health, damage and drops (`src/data/mobs.js`) from the mob pages of the same wiki, 22 December 2026.  
   

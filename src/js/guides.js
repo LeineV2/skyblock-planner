@@ -72,7 +72,7 @@ function detail(k,banner){let a=items[k],layout=view.appendChild(el('div','info-
  if(a.offers){let c=box(main);title(c,'Shop inventory');c.append(small('Select an item for prices and ingredients.'));let g=grid(c);for(let id of new Set(a.offers))item(g,id)}
  if(a.loot){let c=box(main);title(c,'Recorded drops');for(let [id,ch] of a.loot){let line=top(c);item(line,id);if(ch)line.append(small(ch))}}
  if(['MOB','NPC'].includes(a.category)&&!a.routes){if(!main.children.length)main.remove();return}
- let r=box(main);title(r,'How to obtain');if(!a.routes?.length)r.append(small('No structured recipe, shop or drop is recorded for this ID. Check the item notes above.'));
+ let r=box(main),how=window.RIFT_OBTAINING[k];title(r,'How to obtain');if(how)r.append(el('p','obtain9',how));else if(!a.routes?.length)r.append(small('No structured recipe, shop or drop is recorded for this ID. Check the item notes above.'));
  for(let [type,x,y,z,extra] of a.routes||[]){let c=box(r,'route9');
  if(type==='Drop'){c.append(el('b','',x),small([y||'Chance unknown',z>1?'× '+z:'',pretty(extra||[])].filter(Boolean).join(' · ')));continue}
  let craft=type==='crafting',shop=type==='Shop',kat=type==='Kat';c.append(el('b','',shop?x+' · × '+z:kat?'Kat · '+fmt(x)+' coins':(craft?'Crafting table':'Forge')+' · × '+x));if(!shop&&z)c.append(small(fmt(z/3600)+' h · base time'));
