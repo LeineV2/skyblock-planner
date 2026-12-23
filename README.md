@@ -33,7 +33,7 @@ Type your Minecraft name under **Your player** in the settings menu. The planner
 - **Every recipe** says how many of each ingredient you have, in green once it is enough. This counts the item itself, not what you could make it from. Bits, copper, medals and other currencies that are not items are left out.
 - **Pinned recipes** have an order. Number 1 gets your items first, and the next ones only get what is left, so nothing counts twice. Drag a card or use its arrows to change the order, and set its **Quantity** to make several of an item.
 - **Accessories, gear, HOTM perks, attributes, essence upgrades, skills, Slayers, dungeons and collections** are filled in from the profile. A lower accessory of a family counts as done when you have a higher one. What you ticked by hand stays. Levels and collection amounts you typed in are replaced by the real ones.
-- Gemstones and reforges on your gear still have to be ticked by hand, and items in the museum are not seen.
+- Gemstones and reforges on your gear still have to be ticked by hand, and items in the museum don’t count as items you have.
 - The game only shares your items if the API settings in the SkyBlock menu are on. Hypixel can take a few minutes to publish a change.
 
 ## Calculator
@@ -55,6 +55,14 @@ Right-click any item in the planner and choose **Track value**. The tracker show
 
 - Live prices only load while the tracker is open, because the Auction House alone is about 60 MB. The app reads all of it when you open the tracker and every 10 minutes after that, and only the changes in between.
 - Hypixel only publishes the auction sales of the last minute. "Sold for" therefore covers the sales of the last 7 days that happened while the app was open.
+
+## Museum
+
+**Museum** in the sidebar lists every item and set you can donate, with the SkyBlock XP it gives, your progress in each category and the next milestone.
+
+- Tick what you have donated. With a player saved in the settings and a Hypixel API key in the player inspector, your donated items are ticked by themselves, because the service that works without a key has no museum.
+- An upgrade also counts for the items it is made from, so ticking Pumpkin Dicer Mk. III ticks the two before it.
+- **Ready to donate** shows what is in your synced inventory and storage but not in the museum yet.
 
 ## Kat pet care
 

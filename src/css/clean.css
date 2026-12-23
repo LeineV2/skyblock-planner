@@ -246,6 +246,24 @@ footer{margin-top:auto!important;padding:12px 0 0;border:0}footer summary{cursor
 .kat-value i{color:var(--muted);font-style:normal}
 .kat-section{margin-top:var(--gap)}.kat-section .kat-scroll+h2{margin-top:24px}
 
+/* Museum */
+.museum-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0 10px}.museum-facts strong{font-size:22px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.museum-next,.museum-source{margin:0 0 4px}.museum-next{color:var(--text)}
+.museum-milestones{list-style:none;margin:8px 0 0;padding:0}.museum-milestones li{display:grid;grid-template-columns:32px 1fr auto;gap:10px;padding:5px 0}.museum-milestones .museum-done strong{color:#79eb95}
+.museum-categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.museum-category{display:grid;grid-template-columns:28px 1fr;column-gap:10px;align-items:center;padding:12px;border:1px solid var(--edge);border-radius:var(--radius);background:var(--surface-1);color:var(--text);text-align:left}
+.museum-category .px9{width:28px;height:28px;grid-row:1/3}.museum-category .small{font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}.museum-category .bar{grid-column:1/-1;width:100%;margin:8px 0 0}
+.museum-category[aria-pressed=true]{border-color:var(--accent)}
+.museum-list{padding:4px 16px}
+.museum-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto 130px;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--edge);content-visibility:auto;contain-intrinsic-height:auto 58px}.museum-row:last-child{border-bottom:0}
+.museum-row>input{margin:0;width:18px;height:18px}
+.museum-item{display:flex;align-items:center;gap:12px;min-width:0;padding:4px 6px;border-color:transparent;background:none;color:var(--text);text-align:left}.museum-item .px9{width:34px;height:34px;flex:none}.museum-item strong,.museum-item .small{display:block}.museum-item .small{font-size:12px;font-weight:400}
+.museum-row .museum-item:not(:disabled):hover{scale:1}.museum-item .museum-ready{color:#79eb95}
+.museum-pieces{display:flex;flex-wrap:wrap;gap:2px}.museum-pieces button{padding:3px;border-color:transparent;background:none}.museum-pieces .px9{width:22px;height:22px;display:block}
+.museum-xp{text-align:right;font-variant-numeric:tabular-nums}.museum-xp strong{color:#5ff;white-space:nowrap}.museum-xp .small{display:block;font-size:12px}
+.museum-row.museum-done :is(.museum-item,.museum-pieces,.museum-xp){opacity:.55}
+@media(max-width:700px){.museum-row{grid-template-columns:18px minmax(0,1fr) auto}.museum-pieces{display:none}}
+
 /* Everything clickable pops out a little under the mouse */
 button,summary,select,.check9,.option,.task9 label,.settings-menu label,.item .label,a{transition:scale .16s cubic-bezier(.2,.8,.3,1.3),background-color .16s,border-color .16s,box-shadow .16s,color .16s}
 @media(hover:hover) and (pointer:fine){

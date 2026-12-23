@@ -433,7 +433,7 @@ async function loadPlayer(name, profileId, refresh) {
   const profile = profiles.find((item) => item.profile_id === profileId) || profiles.find((item) => item.selected) || profiles[0];
   const member = profile.members[player.uuid];
 
-  // The museum only adds to the networth, so the rest is shown without it too.
+  // The museum only adds to the networth and the Museum page, so the rest is shown without it too.
   // The keyless proxy has no museum, so it needs the server or a key.
   const museum = !canLoad() ? null : await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
     { uuid: player.uuid, profile: profile.profile_id },
@@ -464,6 +464,7 @@ async function loadPlayer(name, profileId, refresh) {
     profile: { id: profile.profile_id, name: profile.cute_name, members: Object.keys(profile.members).length },
     bank,
     networth,
+    museum: museum?.items ? Object.keys(museum.items) : null, // The ids of the donated items and sets.
     items,
     pets,
     // Only the parts of Hypixel's answer that the page shows.

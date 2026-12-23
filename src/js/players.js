@@ -129,7 +129,7 @@ const playerInspector = (() => {
   function keyPanel() {
     const panel = el('form', 'panel player-key');
     add(panel, 'h2', '', 'Hypixel API key');
-    if (!needsKey) add(panel, 'p', 'small', 'You don’t need a key. If you add one, the planner uses it whenever the player service can’t answer, and it adds the museum to the networth.');
+    if (!needsKey) add(panel, 'p', 'small', 'You don’t need a key. If you add one, the planner uses it whenever the player service can’t answer, adds the museum to the networth and fills in your Museum page.');
     add(panel, 'p', 'small', `${needsKey ? 'Hypixel only shows player profiles to apps with a key. ' : ''}Yours is free, stays on this PC and is only sent to Hypixel. It is not part of your backups.`);
     const steps = add(panel, 'ol', 'small');
     const first = add(steps, 'li');

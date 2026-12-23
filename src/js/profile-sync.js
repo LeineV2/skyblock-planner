@@ -65,6 +65,7 @@ const profileSync = (() => {
       profile: player.profile,
       profiles: player.profiles,
       hidden: !items.inventory,
+      museum: player.museum, // Ids of the donated items and sets, or null without a key or when the player hides it.
       stock,
       installed: [...installed],
       live: checklists(player, stock, installed, upgrades),
@@ -226,7 +227,10 @@ const profileSync = (() => {
     const player = result.value;
     const chosen = !who && player.profiles.some(({ id }) => id === profile) ? profile : null; // It may have been deleted.
     state.me = { uuid: player.uuid, name: player.name, skin: player.skin, profile: chosen };
+    const before = data;
     data = read(player);
+    // A donation is for good, so the last known ones stay when the museum can't be loaded this time.
+    if (!data.museum && before?.uuid === data.uuid && before.profile.id === data.profile.id) data.museum = before.museum;
     fillLevels(player);
     try {
       localStorage.setItem(SAVED, JSON.stringify(data));
