@@ -232,9 +232,9 @@ const profileSync = (() => {
     state.me = { uuid: player.uuid, name: player.name, skin: player.skin, profile: chosen };
     const before = data;
     data = read(player);
-    // A donation is for good, so the last known ones stay when the museum can't be loaded this time.
+    // A donation is for good. The known ones stay when an item is taken out or the museum can't be loaded this time.
     if (before?.uuid === data.uuid && before.profile.id === data.profile.id) {
-      data.museum ||= before.museum;
+      if (data.museum || before.museum) data.museum = [...new Set([...(before.museum || []), ...(data.museum || [])])];
       data.donated = [...new Set([...data.donated, ...(before.donated || [])])];
     }
     fillLevels(player);

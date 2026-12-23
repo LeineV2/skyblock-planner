@@ -67,23 +67,25 @@
 
   const ticked = () => (state.museum && typeof state.museum === 'object' ? state.museum : {});
   let synced = new Set(); // The museum's ids from the saved player's profile.
-  // Without the museum itself: items that carry the game's mark for having been in it.
+  // Taking an item out keeps it registered, but Hypixel may not list it any more. The item itself carries a mark then.
   let marked = new Set();
   let unsure = new Set(); // The mark survives an upgrade, so on these it may be from an earlier tier.
+  const tiersBelow = ({ lower }) => lower.flatMap((donation) => [donation, ...tiersBelow(donation)]);
   function readSynced() {
     const player = profileSync.current();
     const museumId = (id) => (donations.has(id) ? id : byItem.get(id) || alias[id] || id);
     synced = new Set((player?.museum || []).map(museumId));
     marked = new Set();
     unsure = new Set();
-    if (player?.museum) return;
     for (const id of (player?.donated || []).map(museumId)) {
       // A piece of two sets doesn't say which of them was donated.
       const sets = Object.keys(items[id]?.museum_data?.armor_set_donation_xp || {});
       let donation = donations.get(sets.length ? sets.length === 1 && sets[0] : id);
-      if (donation?.lower.length) unsure.add(donation.key);
-      while (donation?.lower.length === 1) [donation] = donation.lower;
-      if (donation && !donation.lower.length) marked.add(donation.key);
+      if (!donation || synced.has(donation.key)) continue;
+      if (tiersBelow(donation).some(({ key }) => synced.has(key))) continue; // The mark is from that one.
+      if (donation.lower.length) unsure.add(donation.key);
+      while (donation.lower.length === 1) [donation] = donation.lower;
+      if (!donation.lower.length) marked.add(donation.key);
     }
   }
 
@@ -198,7 +200,8 @@
     const form = add(root, 'div');
 
     const explain = ({ museum, museumError, profile }) => {
-      if (museum) return `Your donated items are ticked from ${profile.name}’s museum.${museumError ? ` It could not be updated just now: ${reason(museumError)}` : ''}`;
+      const found = marked.size ? ` ${marked.size} more ${marked.size === 1 ? 'was' : 'were'} found on items you took out again.` : '';
+      if (museum) return `${fmt(synced.size)} donated items and sets are ticked from ${profile.name}’s museum.${found} If one is missing, tick it yourself.${museumError ? ` It could not be updated just now: ${reason(museumError)}` : ''}`;
       const some = 'Until then, only items that were in your museum and that you have back are ticked. Tick the others yourself.';
       return `${reason(museumError)} ${some}`;
     };
