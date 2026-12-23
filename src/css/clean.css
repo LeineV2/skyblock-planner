@@ -170,7 +170,7 @@ button.tile9,.v713-shortcut,.v7-result,.mob-result{min-height:52px;padding:9px 1
 .info-page>.nine{display:block!important}.info-page>.nine:has(>.fold9)>.fold9{margin-top:8px}
 .info-page>.nine>button{margin-top:4px;text-align:left}
 .lore9{margin:12px 0;font-size:13.5px;line-height:1.65}
-.obtain9{margin:0 0 14px;font-size:14px;line-height:1.6;max-width:75ch}.obtain9:last-child{margin-bottom:0}
+.obtain9{margin:0 0 14px;white-space:pre-line;font-size:14px;line-height:1.6;max-width:75ch}.obtain9:last-child{margin-bottom:0}
 .route9{margin:0 0 10px;padding:16px;background:var(--surface-2)}.route9:last-child{margin-bottom:0}.route9 .tile9{background:var(--surface-1)}
 .split9{border:0;margin:0;padding:0;background:none;grid-template-columns:190px minmax(0,1fr)}.split9 .grid9{border:0;padding:0;background:none}
 .slots9{border-width:0;background:none;gap:5px;padding:0;width:180px}.slots9 button{border-radius:8px;background:#131315}
