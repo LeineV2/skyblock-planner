@@ -126,10 +126,11 @@ const playerInspector = (() => {
 
   // ---- The API key ----
 
-  function keyPanel() {
+  // done: for a panel on another page, what happens after the key changed.
+  function keyPanel(done) {
     const panel = el('form', 'panel player-key');
     add(panel, 'h2', '', 'Hypixel API key');
-    if (!needsKey) add(panel, 'p', 'small', 'You don’t need a key. If you add one, the planner uses it whenever the player service can’t answer, adds the museum to the networth and fills in your Museum page.');
+    if (!needsKey && !done) add(panel, 'p', 'small', 'You don’t need a key. If you add one, the planner uses it whenever the player service can’t answer, adds the museum to the networth and fills in your Museum page.');
     add(panel, 'p', 'small', `${needsKey ? 'Hypixel only shows player profiles to apps with a key. ' : ''}Yours is free, stays on this PC and is only sent to Hypixel. It is not part of your backups.`);
     const steps = add(panel, 'ol', 'small');
     const first = add(steps, 'li');
@@ -163,7 +164,9 @@ const playerInspector = (() => {
       hasKey = true;
       keyOpen = false;
       error = null;
-      if (wanted) load();
+      profileSync.sync({ refresh: true, force: true }); // With a key there is a museum too.
+      if (done) done();
+      else if (wanted) load();
       else refreshPage();
     };
     if (hasKey) {
@@ -172,7 +175,8 @@ const playerInspector = (() => {
       remove.onclick = async () => {
         await api.removeKey();
         hasKey = false;
-        refreshPage();
+        if (done) done();
+        else refreshPage();
       };
     }
     return panel;
@@ -795,6 +799,7 @@ const playerInspector = (() => {
   };
 
   return {
+    keyPanel, // For js/museum.js.
     // For js/profile-sync.js.
     face, stockId, levels, explain: (code) => ERRORS[code] || ERRORS.unknown,
     // For js/history.js: the opened player, and how to go back to one.

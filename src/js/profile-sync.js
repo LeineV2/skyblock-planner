@@ -65,7 +65,9 @@ const profileSync = (() => {
       profile: player.profile,
       profiles: player.profiles,
       hidden: !items.inventory,
-      museum: player.museum, // Ids of the donated items and sets, or null without a key or when the player hides it.
+      museum: player.museum, // Ids of the donated items and sets, or null when there is a museumError.
+      museumError: player.museumError,
+      donated: [...new Set(everything.filter(({ donated }) => donated).map(playerInspector.stockId))], // Items that were in the museum.
       stock,
       installed: [...installed],
       live: checklists(player, stock, installed, upgrades),
@@ -207,9 +209,10 @@ const profileSync = (() => {
   }
 
   // who: a name to save, or nothing for the saved player.
-  async function sync({ who, refresh = false } = {}) {
+  // force: also while another request is running, whose answer is then dropped.
+  async function sync({ who, refresh = false, force = false } = {}) {
     if (!api || (!who && !me())) return;
-    if (busy && !who) return;
+    if (busy && !who && !force) return;
     const mine = ++turn;
     const { uuid, profile } = me() || {};
     busy = true;
@@ -230,7 +233,10 @@ const profileSync = (() => {
     const before = data;
     data = read(player);
     // A donation is for good, so the last known ones stay when the museum can't be loaded this time.
-    if (!data.museum && before?.uuid === data.uuid && before.profile.id === data.profile.id) data.museum = before.museum;
+    if (before?.uuid === data.uuid && before.profile.id === data.profile.id) {
+      data.museum ||= before.museum;
+      data.donated = [...new Set([...data.donated, ...(before.donated || [])])];
+    }
     fillLevels(player);
     try {
       localStorage.setItem(SAVED, JSON.stringify(data));
@@ -311,6 +317,7 @@ const profileSync = (() => {
     }
     const line = root.appendChild(el('div', 'small', status()));
     line.setAttribute('role', 'status');
+    if (page === 'v7' && v7Page === 'museum') v7Update(); // It shows the player too.
   }
 
   const drawPage = render;
@@ -332,6 +339,10 @@ const profileSync = (() => {
 
   return {
     current,
+    me,
+    sync,
+    status,
+    busy: () => busy,
     count: (id) => current()?.stock[id] || 0,
     // Whether the player has this item, also as a part inside a drill.
     owns: (id) => Boolean(current() && (current().stock[id] || current().installed.includes(id))),

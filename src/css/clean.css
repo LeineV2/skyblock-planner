@@ -248,7 +248,8 @@ footer{margin-top:auto!important;padding:12px 0 0;border:0}footer summary{cursor
 
 /* Museum */
 .museum-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0 10px}.museum-facts strong{font-size:22px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
-.museum-next,.museum-source{margin:0 0 4px}.museum-next{color:var(--text)}
+.museum-player-line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.museum-player-line>div{flex:1;min-width:200px}.museum-source{margin:8px 0 0}.museum-player .player-key{margin:14px 0 0;background:var(--surface-2)}
+.museum-next{margin:0 0 4px}.museum-next{color:var(--text)}
 .museum-milestones{list-style:none;margin:8px 0 0;padding:0}.museum-milestones li{display:grid;grid-template-columns:32px 1fr auto;gap:10px;padding:5px 0}.museum-milestones .museum-done strong{color:#79eb95}
 .museum-categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .museum-category{display:grid;grid-template-columns:28px 1fr;column-gap:10px;align-items:center;padding:12px;border:1px solid var(--edge);border-radius:var(--radius);background:var(--surface-1);color:var(--text);text-align:left}
