@@ -27,6 +27,8 @@ main>*{width:100%}
 #v7matches button{margin:0;padding:8px 10px;min-height:44px;border-color:transparent;background:none;font-size:14px}
 #v7matches .px9,#v7matches .item-icon{width:26px;height:26px;flex-basis:26px}
 #v7matches .skill9 strong{font-size:14px}
+#v7matches .calc-result{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;text-align:left}
+.calc-result strong{min-width:0;font-size:20px;overflow-wrap:anywhere}.calc-sign{color:var(--accent);font-size:20px;font-weight:700}.calc-result small{margin-left:auto;color:var(--muted);text-align:right}
 #updateButton{flex:none;height:38px;padding:0 14px;font-size:13px;white-space:nowrap}
 #updateButton.update-ready{color:var(--on-accent)}
 body .top #timerButton[aria-pressed=true]{border-color:var(--accent);color:var(--tint)}

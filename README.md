@@ -36,6 +36,15 @@ Type your Minecraft name under **Your player** in the settings menu. The planner
 - Gemstones and reforges on your gear still have to be ticked by hand, and items in the museum are not seen.
 - The game only shares your items if the API settings in the SkyBlock menu are on. Hypixel can take a few minutes to publish a change.
 
+## Calculator
+
+Type a calculation into the search bar at the top, like `64 * 1.5k`, and the result shows right below it. **Enter** copies it and keeps it in the bar, so you can go on with it.
+
+- `+ - * / ^ ( )` work, and `x` also means times.
+- `k`, `m`, `b` and `t` stand for thousand, million, billion and trillion.
+- `5m - 1.25%` takes 1.25% off the 5 million.
+- Start with `=` to turn a single amount like `=2.5m` into a full number.
+
 ## Order of the lists
 
 Lists follow the progression path: what you can get early comes first, and an upgrade follows the item it is made from, like Titanium Talisman, Ring, Artifact and Relic. The order comes from Heart of the Mountain tiers, recipes, requirements, rarity and the stages of Hypixel's museum (`src/js/progression.js`). Your pinned recipes, to-do list and value tracker keep your own order, and the calendar goes by time.
