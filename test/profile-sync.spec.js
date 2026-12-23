@@ -1,0 +1,210 @@
+const { test, expect, _electron } = require('@playwright/test');
+const http = require('node:http');
+const path = require('node:path');
+const zlib = require('node:zlib');
+const nbt = require('prismarine-nbt');
+
+const UUID = 'd'.repeat(32);
+const FRIEND = 'e'.repeat(32);
+
+function item(id, count = 1, extra = {}) {
+  return {
+    id: nbt.short(1),
+    Count: nbt.byte(count),
+    Damage: nbt.short(0),
+    tag: nbt.comp({ display: nbt.comp({ Name: nbt.string(id) }), ExtraAttributes: nbt.comp({ id: nbt.string(id), ...extra }) }),
+  };
+}
+
+function container(...items) {
+  const data = nbt.writeUncompressed({ name: '', ...nbt.comp({ i: nbt.list(nbt.comp([...items, {}])) }) });
+  return { type: 0, data: zlib.gzipSync(data).toString('base64') };
+}
+
+const drill = item('DIVAN_DRILL', 1, {
+  rarity_upgrades: nbt.int(1),
+  drill_part_engine: nbt.string('amber_polished_drill_engine'),
+  enchantments: nbt.comp({ efficiency: nbt.int(10), fortune: nbt.int(3) }),
+});
+
+// 360 Enchanted Diamonds: 64 in a backpack and the rest in the sacks.
+const makeMember = () => ({
+  leveling: { experience: 500 },
+  player_data: { experience: { SKILL_MINING: 1000 }, perks: { eager_miner: 3, inc_zealots_odds: 1 } },
+  currencies: { coin_purse: 1000, essence: { DIAMOND: { current: 40 } } },
+  attributes: { stacks: { mossy_box: 5 } },
+  collection: { MITHRIL_ORE: 1000 },
+  skill_tree: { nodes: { mining: { mining_speed: 30 } } },
+  inventory: {
+    inv_contents: container(drill),
+    backpack_contents: { 0: container(item('ENCHANTED_DIAMOND', 64)) },
+    bag_contents: { talisman_bag: container(item('TITANIUM_ARTIFACT')) },
+    sacks_counts: { ENCHANTED_DIAMOND: 296 },
+  },
+});
+
+let server, url, member, down;
+
+test.beforeAll(async () => {
+  const routes = {
+    'api.mojang.com': ({ pathname }) => (pathname.endsWith('/tester') ? { id: UUID, name: 'Tester' } : 404),
+    'sessionserver.mojang.com': () => ({ id: UUID, name: 'Tester', properties: [] }),
+    'raw.githubusercontent.com': () => ({}),
+    'hypixel.odtheking.com': () => (down ? 502 : {
+      success: true,
+      profiles: [
+        { profile_id: 'main', cute_name: 'Apple', selected: true, members: { [UUID]: member, [FRIEND]: { collection: { MITHRIL_ORE: 500 } } } },
+        { profile_id: 'old', cute_name: 'Banana', members: { [UUID]: { player_data: {}, inventory: { inv_contents: container() } } } },
+      ],
+    }),
+    'api.hypixel.net': () => ({ success: true, items: [] }),
+  };
+  server = http.createServer((request, response) => {
+    const [, host, ...rest] = request.url.split('/');
+    const answer = routes[host]?.(new URL(rest.join('/'), 'http://x/')) ?? 404;
+    if (typeof answer === 'number') response.writeHead(answer).end('{}');
+    else response.end(JSON.stringify(answer));
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  url = `http://127.0.0.1:${server.address().port}/`;
+});
+test.afterAll(() => server.close());
+test.beforeEach(() => {
+  member = makeMember();
+  down = false;
+});
+
+async function open(userData) {
+  const args = [`--user-data-dir=${userData}`];
+  if (process.platform === 'linux') args.push('--no-sandbox');
+  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', PLANNER_PLAYERS_URL: url, PLANNER_PLAYER_SERVER: '', PLANNER_PROXY_WAIT: '50' };
+  const app = process.env.PLANNER_EXE
+    ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
+    : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
+  const page = await app.firstWindow();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.waitForLoadState('load');
+  return { app, page, errors };
+}
+
+const settings = (page) => page.locator('#settings > summary').click();
+
+async function savePlayer(page, name = 'tester') {
+  await settings(page);
+  await page.getByLabel('Your player name').fill(name);
+  await page.locator('#mySync').getByRole('button', { name: 'Save' }).click();
+}
+
+const card = (page, name) => page.locator('#homeView .pin-card', { has: page.locator('h3', { hasText: name }) });
+
+test('pinned recipes share the player’s items by priority', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  await page.evaluate(() => {
+    togglePin('Refined Diamond');
+    itemLibrary.togglePin('ENCHANTED_DIAMOND_BLOCK');
+  });
+  await expect(page.locator('#homeView .pin-hint')).toContainText('Save your player name');
+  await savePlayer(page);
+  await expect(page.locator('#mySync')).toContainText('Apple · synced just now');
+
+  // 320 of the 360 go into the Refined Diamond, so 40 are left for a block that needs 160.
+  await expect(card(page, 'Refined Diamond')).toContainText('You can craft this');
+  await expect(card(page, 'Refined Diamond')).toContainText('Make first: Enchanted Diamond Block');
+  const block = card(page, 'Enchanted Diamond Block');
+  await expect(block).toContainText('Only enough for the recipes above');
+  await expect(block.locator('.pin-missing')).toHaveText('120 × Enchanted Diamond');
+  await expect(block.locator('.pin-taken')).toHaveText('#1 gets 320 × Enchanted Diamond');
+  await expect(page.locator('#homeView .pin-hint')).toContainText('You can craft #1 now.');
+
+  // The other way round, 200 are left: enough for one of the two blocks.
+  await block.getByRole('button', { name: 'Higher priority' }).click();
+  await expect(page.locator('#homeView .pin-card h3')).toHaveText(['Enchanted Diamond Block', 'Refined Diamond']);
+  await expect(block).toContainText('You can craft this');
+  await expect(card(page, 'Refined Diamond')).toContainText('Only enough for the recipes above');
+  await expect(card(page, 'Refined Diamond').locator('.pin-missing')).toHaveText('1 × Enchanted Diamond Block');
+  await card(page, 'Refined Diamond').getByRole('button', { name: 'Open recipe' }).click();
+  await expect(page.locator('#recipeStock')).toContainText('Only enough for the recipes above');
+  await expect(page.locator('#totals .qty')).toHaveText('1 / 2 ×');
+
+  // With more diamonds there is enough for both.
+  member.inventory.sacks_counts.ENCHANTED_DIAMOND = 500;
+  await settings(page);
+  await page.getByRole('button', { name: 'Sync now' }).click();
+  await expect(page.locator('#recipeStock')).toContainText('You can craft this');
+  await expect(page.locator('#totals input')).toBeChecked();
+  await expect(page.locator('#totals input')).toBeDisabled();
+  await page.locator('#homeNav').click();
+  await expect(page.locator('#homeView .pin-hint')).toContainText('enough for #1, #2 together');
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('accessories, gear and levels come from the profile', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  await page.evaluate(() => v7Set('Haste Ring', true)); // Ticked by hand.
+  await savePlayer(page);
+  await expect(page.locator('#mySync')).toContainText('Apple');
+
+  await page.evaluate(() => v7Go('accessories'));
+  const box = (name) => page.locator(`#v7View input[aria-label="${name}"]`);
+  // The artifact was made from the talisman and the ring.
+  for (const name of ['Titanium Talisman', 'Titanium Ring', 'Titanium Artifact']) {
+    await expect(box(name)).toBeChecked();
+    await expect(box(name)).toBeDisabled();
+  }
+  await expect(box('Titanium Relic')).not.toBeChecked();
+  await expect(box('Haste Ring')).toBeChecked();
+  await expect(box('Haste Ring')).toBeEnabled();
+
+  const got = await page.evaluate(() => ({
+    recomb: v7Own("Divan's Drill / Recombobulator 3000"),
+    engine: v7Own("Divan's Drill / Amber-Polished Drill Engine"),
+    efficiency: v7Own("Divan's Drill / Efficiency X"),
+    fortune: v7Own("Divan's Drill / Fortune IV"),
+    miner: [2, 3, 4].map((tier) => v7Own(`Eager Miner / Tier ${tier}`)),
+    zealuck: v7Own('Zealuck / Tier 1'),
+    speed: v7N('Mining Speed'),
+    box: v7N('Mossy Box'),
+    mining: state.atlas9.progress.MINING,
+    mithril: state.atlas9.done.collectionMITHRIL_ORE,
+    // The drill was made from the one before it.
+    owned: [ownedInGame("Divan's Drill"), ownedInGame('Titanium Drill DR-X655'), ownedInGame('Gemstone Gauntlet')],
+  }));
+  expect(got).toMatchObject({
+    recomb: true, engine: true, efficiency: true, fortune: false, miner: [true, true, false], zealuck: true,
+    speed: 30, box: 2, mithril: 1500, owned: [true, true, false],
+  });
+  expect(got.mining.lv).toBeGreaterThan(0);
+
+  // The profile without anything takes the ticks away again, but not the one made by hand.
+  await settings(page);
+  await page.getByLabel('Your SkyBlock profile').selectOption('old');
+  await expect(box('Titanium Artifact')).not.toBeChecked();
+  await expect(box('Haste Ring')).toBeChecked();
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('the player is kept after a restart, also without a connection', async ({}, info) => {
+  const profile = info.outputPath('profile');
+  let { app, page, errors } = await open(profile);
+  await savePlayer(page, 'nobody');
+  await expect(page.locator('#mySync')).toContainText('no Minecraft player');
+  await page.getByLabel('Your player name').fill('tester');
+  await page.locator('#mySync').getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('#mySync')).toContainText('synced just now');
+  await app.close();
+
+  down = true;
+  ({ app, page, errors } = await open(profile));
+  await settings(page);
+  await expect(page.locator('#mySync')).toContainText('Tester');
+  await expect(page.locator('#mySync')).toContainText('Showing the items from');
+  expect(await page.evaluate(() => profileSync.count('ENCHANTED_DIAMOND'))).toBe(360);
+  await page.getByRole('button', { name: 'Remove player' }).click();
+  await expect(page.getByLabel('Your player name')).toBeVisible();
+  expect(await page.evaluate(() => profileSync.count('ENCHANTED_DIAMOND'))).toBe(0);
+  expect(errors).toEqual([]);
+  await app.close();
+});
