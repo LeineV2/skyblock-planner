@@ -140,6 +140,50 @@ test('pinned recipes share the player’s items by priority', async ({}, info) =
   await app.close();
 });
 
+test('a pinned item has a quantity', async ({}, info) => {
+  const profile = info.outputPath('profile');
+  let { app, page, errors } = await open(profile);
+  await page.evaluate(() => {
+    togglePin('Refined Diamond');
+    itemLibrary.togglePin('ENCHANTED_DIAMOND_BLOCK');
+  });
+  await savePlayer(page);
+  const block = card(page, 'Enchanted Diamond Block');
+  await expect(block.locator('.pin-missing')).toHaveText('120 × Enchanted Diamond');
+  await page.locator('h1').first().click(); // Closes the settings.
+
+  // Two blocks need 320 of the 40 that are left.
+  await expect(block.getByRole('button', { name: 'One less' })).toBeDisabled();
+  await block.getByRole('button', { name: 'One more' }).click();
+  await expect(block.getByLabel('Quantity of')).toHaveValue('2');
+  await expect(block.locator('.pin-missing')).toHaveText('280 × Enchanted Diamond');
+  await expect(block.getByRole('button', { name: 'One more' })).toBeFocused();
+
+  // First in line, the 360 are enough for two of five.
+  await block.getByRole('button', { name: 'Higher priority' }).click();
+  await expect(block).toContainText('You can craft all 2');
+  await block.getByLabel('Quantity of').fill('5');
+  await block.getByLabel('Quantity of').press('Enter');
+  await expect(block).toContainText('You can craft 2 of 5');
+  await expect(card(page, 'Refined Diamond')).toContainText('Only enough for the recipes above');
+
+  // The recipe page multiplies too, and has the same control.
+  await card(page, 'Refined Diamond').getByRole('button', { name: 'One more' }).click();
+  await card(page, 'Refined Diamond').getByRole('button', { name: 'Open recipe' }).click();
+  await expect(page.locator('#totals .qty')).toHaveText('0 / 4 ×');
+  await page.locator('#recipeView').getByRole('button', { name: 'One more' }).click();
+  await expect(page.locator('#totals .qty')).toHaveText('0 / 6 ×');
+  await app.close();
+
+  ({ app, page, errors } = await open(profile));
+  await expect(card(page, 'Refined Diamond').getByLabel('Quantity of')).toHaveValue('3');
+  await card(page, 'Refined Diamond').getByRole('button', { name: 'Unpin' }).click();
+  await page.evaluate(() => togglePin('Refined Diamond'));
+  await expect(card(page, 'Refined Diamond').getByLabel('Quantity of')).toHaveValue('1');
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
 test('accessories, gear and levels come from the profile', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
   await page.evaluate(() => v7Set('Haste Ring', true)); // Ticked by hand.
