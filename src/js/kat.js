@@ -40,7 +40,8 @@
         button.dataset.libraryItem = id;
         button.onclick = () => open(id);
       } else button.disabled = true;
-      button.append(el('span', '', `${fmt(amount)} × ${name}`));
+      const text = add(button, 'span', '', `${fmt(amount)} × ${name}`);
+      text.append(profileSync.owned(id, amount));
     }
     add(box, 'span', 'kat-time', `⏱ ${durationV5(time)}`);
     return box;
