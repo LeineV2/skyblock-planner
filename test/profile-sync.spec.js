@@ -252,3 +252,50 @@ test('the player is kept after a restart, also without a connection', async ({},
   expect(errors).toEqual([]);
   await app.close();
 });
+
+test('every recipe says how many of its items the player has', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  const owned = (root) => root.locator('.owned-count:visible');
+  const how = page.locator('#v7View .route9').first();
+  const tile = (name) => how.locator('.tile9', { hasText: name });
+  member.inventory.sacks_counts.WORM_MEMBRANE = 60;
+  member.inventory.sacks_counts.GEMSTONE_MIXTURE = 2;
+
+  // Without a player there is nothing to say.
+  await page.evaluate(() => itemLibrary.open('GEMSTONE_CHAMBER'));
+  await expect(tile('Worm Membrane')).toBeVisible();
+  await expect(owned(page)).toHaveCount(0);
+
+  // The open page fills in once the player is there.
+  await savePlayer(page);
+  await expect(owned(tile('Worm Membrane'))).toHaveText('You have 60');
+  await expect(owned(tile('Worm Membrane'))).not.toHaveClass(/enough/);
+  await expect(owned(tile('Gemstone Mixture'))).toHaveText('You have 2');
+  await expect(owned(tile('Gemstone Mixture'))).toHaveClass(/enough/);
+  await expect(how).toContainText('25,000 × SKYBLOCK COINYou have 1,000');
+  await expect(owned(page.locator('#v7View .info-page > .nine').first())).toHaveText('You have 0');
+
+  // And changes with the next sync, without opening the page again.
+  member.inventory.sacks_counts.WORM_MEMBRANE = 1100;
+  await page.getByRole('button', { name: 'Sync now' }).click();
+  await expect(owned(tile('Worm Membrane'))).toHaveText('You have 1,100');
+  await expect(owned(tile('Worm Membrane'))).toHaveClass(/enough/);
+
+  // The planner's own recipe, its encyclopedia page and Kat.
+  await page.evaluate(() => select('Refined Diamond'));
+  await expect(owned(page.locator('#totals'))).toHaveText(['You have 0']);
+  await expect(owned(page.locator('#recipeView .line26', { hasText: 'Enchanted Diamond Block' }))).toHaveText('You have 0');
+  await page.evaluate(() => v7Detail('Gemstone Chamber'));
+  await expect(owned(page.locator('#v7View .line26'))).toHaveText(['You have 1,100', 'You have 2', 'You have 1,000']);
+  await expect(page.locator('.e79-card', { hasText: 'Recipe / required materials' }).locator('.v7-row', { hasText: 'Worm Membrane' }).first()).toContainText('You have 1,100');
+  member.inventory.sacks_counts.ENCHANTED_RAW_CHICKEN = 7;
+  await page.evaluate(() => v7Go('kat'));
+  await settings(page);
+  await page.getByRole('button', { name: 'Sync now' }).click();
+  await expect(page.locator('.kat-item', { hasText: 'Enchanted Raw Chicken' }).first()).toContainText('You have 7');
+
+  // Currencies the profile doesn't count stay without a number.
+  expect(await page.evaluate(() => profileSync.owned('SKYBLOCK_BIT', 5).hidden)).toBe(true);
+  expect(errors).toEqual([]);
+  await app.close();
+});

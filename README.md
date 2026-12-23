@@ -30,6 +30,7 @@ The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass
 Type your Minecraft name under **Your player** in the settings menu. The planner then loads your SkyBlock profile when it starts, every 5 minutes, when you come back to its window, and when you click **Sync now**. If you have several profiles, choose one there.
 
 - **Recipes** count the materials in your inventory, ender chest, backpacks, vault, bags and sacks, and your coins and essence. Items that can be made from one other item count too: 320 Enchanted Diamonds are enough for a Refined Diamond.
+- **Every recipe** says how many of each ingredient you have, in green once it is enough. This counts the item itself, not what you could make it from. Bits, copper, medals and other currencies that are not items are left out.
 - **Pinned recipes** have an order. Number 1 gets your items first, and the next ones only get what is left, so nothing counts twice. Drag a card or use its arrows to change the order, and set its **Quantity** to make several of an item.
 - **Accessories, gear, HOTM perks, attributes, essence upgrades, skills, Slayers, dungeons and collections** are filled in from the profile. A lower accessory of a family counts as done when you have a higher one. What you ticked by hand stays. Levels and collection amounts you typed in are replaced by the real ones.
 - Gemstones and reforges on your gear still have to be ticked by hand, and items in the museum are not seen.

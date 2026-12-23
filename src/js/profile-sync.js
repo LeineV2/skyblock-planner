@@ -158,6 +158,35 @@ const profileSync = (() => {
     }
   }
 
+  // ---- How many the player has, next to the items of a recipe ----
+
+  // Bits, copper, medals and the like are not in the profile data that read() counts, so nothing is said about them.
+  const UNCOUNTED = /^SKYBLOCK_/;
+
+  // id: a library id. need: how many the recipe takes, to color the number.
+  function owned(id, need) {
+    const line = el('span', 'owned-count');
+    if (id === 'SKYBLOCK_COIN') id = 'COINS';
+    if (id && !UNCOUNTED.test(id)) line.dataset.owned = id;
+    if (need) line.dataset.need = need;
+    fillOwned(line);
+    return line;
+  }
+  const ownedByName = (name, need) => owned(/^(Skyblock )?Coins?$/.test(name) ? 'COINS' : itemValues.idOf(name), need);
+
+  function fillOwned(line) {
+    const now = current();
+    const { owned: id, need } = line.dataset;
+    line.hidden = !id || !now || now.hidden;
+    const count = line.hidden ? 0 : now.stock[id] || 0;
+    line.textContent = line.hidden ? '' : `You have ${fmt(Math.floor(count))}`;
+    line.classList.toggle('enough', Boolean(need) && count >= Number(need));
+  }
+
+  function updateOwned() {
+    for (const line of document.querySelectorAll('.owned-count')) fillOwned(line);
+  }
+
   // ---- Syncing ----
 
   function apply() {
@@ -171,6 +200,7 @@ const profileSync = (() => {
     else {
       nav();
       v7Update();
+      updateOwned();
     }
     drawSettings();
   }
@@ -250,6 +280,7 @@ const profileSync = (() => {
         select.onchange = () => {
           state.me = { ...player, profile: select.value || null };
           save();
+          updateOwned(); // The old profile's numbers go away until the new one is here.
           busy = false; // Another profile must not wait for the answer about the old one.
           sync();
         };
@@ -301,5 +332,7 @@ const profileSync = (() => {
     // Whether the player has this item, also as a part inside a drill.
     owns: (id) => Boolean(current() && (current().stock[id] || current().installed.includes(id))),
     isGear,
+    owned,
+    ownedByName,
   };
 })();

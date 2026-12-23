@@ -36,8 +36,8 @@ onePet=(ids,q)=>{let has=new Set(ids),seen=new Set;return ids.flatMap(k=>{let id
 let route={},qtext='',category='',rarity='',limit=40;
 window.atlasRoute={get:()=>route,set:r=>{route=r}}; // for js/history.js
 function go(k,id=''){route={k,id:real(id)};v7Go('atlas');window.scrollTo(0,0)}
-function item(p,k,count){k=real(k);let a=items[k];if(!a){p.append(small((count?fmt(count)+' × ':'')+label(k)));return}
-let b=button(p,'',()=>go('item',k),'tile9');b.append(pic(k),el('span','',(count?fmt(count)+' × ':'')+a.n),tier(a));b.title=k;if(!['MOB','NPC'].includes(a.category))b.dataset.libraryItem=k;return b}
+function item(p,k,count){k=real(k);let a=items[k];if(!a){let line=small((count?fmt(count)+' × ':'')+label(k));if(count)line.append(profileSync.owned(k,count));p.append(line);return}
+let b=button(p,'',()=>go('item',k),'tile9');let name=el('span','',(count?fmt(count)+' × ':'')+a.n);if(count)name.append(profileSync.owned(k,count));b.append(pic(k),name,tier(a));b.title=k;if(!['MOB','NPC'].includes(a.category))b.dataset.libraryItem=k;return b}
 function table(p,rows){let t=box(p,'scroll9').appendChild(el('table'));rows.forEach((r,i)=>{let tr=t.insertRow();for(let x of r)tr.append(el(i?'td':'th','',clean(x??'')))})}
 function tabset(p,key){for(let [n,r] of entries(tables[key]||{})){let d=fold(p,n+'  ·  '+label(key).replace('%27',"'"));table(d,r)}}
 function pinlist(p){let m=mem();m.pins=[...new Set(m.pins.map(real))];let a=m.pins.filter(k=>items[k]&&!window.pinPriority?.lists('item',k));if(a.length){let d=box(p);title(d,'Saved from the library');let g=grid(d);a.forEach(k=>item(g,k))}}
@@ -62,7 +62,7 @@ function search(i,out,full=false){
 function catalogue(out){let ids=onePet(find(qtext).filter(k=>(!category||items[k].category===category)&&(!rarity||items[k].tier===rarity)),real(qtext.trim()));out.replaceChildren(small(fmt(ids.length)+' results · names and internal IDs'));let g=grid(out);ids.slice(0,limit).forEach(k=>item(g,k));if(limit<ids.length)button(out,'Show 40 more',()=>{limit+=40;catalogue(out)})}
 function library(){let p=box(view),i=p.appendChild(el('input','search'));i.placeholder='Find an item or paste its ID';i.value=qtext;let filters=top(p),out=box(p,'results9');for(let x of ['category','tier'])select(filters,x==='tier'?'Rarity':'Type',{'':'All',...Object.fromEntries([...new Set(all.map(k=>items[k][x]).filter(Boolean))].sort((a,b)=>x==='tier'?progression.rarityRank(a)-progression.rarityRank(b):a.localeCompare(b)).map(v=>[v,label(v)]))},x==='tier'?rarity:category,v=>{if(x==='tier')rarity=v;else category=v;limit=40;catalogue(out)});search(i,out,true);catalogue(out)}
 function pretty(v){if(v===null)return '—';if(typeof v==='number')return fmt(v);if(typeof v!=='object')return clean(v).replaceAll('_',' ');return Array.isArray(v)?v.map(pretty).join(' · '):entries(v).map(([k,x])=>label(k)+' → '+pretty(x)).join('  /  ')}
-function detail(k,banner){let a=items[k],layout=view.appendChild(el('div','info-page')),p=box(layout),main=layout.appendChild(el('div'));title(p,'Details');banner.append(tier(a));pin(banner,k);p.append(small('ID · '+k));let owned=window.profileSync?.count(k);if(owned)p.append(el('p','owned-count','You have '+fmt(owned)));
+function detail(k,banner){let a=items[k],layout=view.appendChild(el('div','info-page')),p=box(layout),main=layout.appendChild(el('div'));title(p,'Details');banner.append(tier(a));pin(banner,k);p.append(small('ID · '+k));if(!['MOB','NPC'].includes(a.category))p.append(profileSync.owned(k));
  if(k.endsWith('_NPC')&&!a.offers&&!a.l.length)p.append(small('No shop offers are listed for this NPC.'));if(a.category)p.append(small(label(a.category)));if(a.l.length)p.append(el('p','lore9',a.l.join('\n')));if(a.hint)p.append(small(a.hint));
  let same=pets[petId(k)]||[],plan=[a.n,a.n+' — '+label(a.tier||'').toLowerCase().replace(/^./,x=>x.toUpperCase())].find(n=>D[n]);
  if(plan)button(p,'Mining planner  →  '+plan,()=>{state.selected=plan;page='recipe';render()});
