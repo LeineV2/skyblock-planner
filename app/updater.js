@@ -3,6 +3,7 @@
 const { app, ipcMain, net, shell } = require('electron');
 const fs = require('original-fs'); // Electron's own fs treats .asar files as folders.
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 const gunzip = promisify(require('node:zlib').gunzip);
@@ -91,14 +92,42 @@ module.exports = function startUpdater({ planner, version, updates }) {
     return running;
   }
 
+  // An AppImage can't be restarted by Electron: it runs from a folder that is removed when it closes,
+  // and Electron starts the new app without the right to use fusermount, which opens an AppImage.
+  // So a shell waits for this app to close and then opens the AppImage file again. It first closes
+  // the files it got from this app, which would otherwise keep the old AppImage open.
+  function restart() {
+    if (!process.env.APPIMAGE) {
+      app.relaunch();
+      return app.quit();
+    }
+    const script = [
+      'while kill -0 "$1" 2>/dev/null; do sleep 0.2; done',
+      'for fd in /proc/$$/fd/*; do n=${fd##*/}; [ "$n" -gt 2 ] && eval "exec $n<&-"; done 2>/dev/null',
+      'shift',
+      'exec "$@"',
+    ].join('\n');
+    const env = { ...process.env };
+    // The library folder of this AppImage is gone once it closes. The new one adds its own.
+    const own = process.env.APPDIR;
+    if (own && env.LD_LIBRARY_PATH) env.LD_LIBRARY_PATH = env.LD_LIBRARY_PATH.split(':').filter((dir) => !dir.startsWith(own)).join(':');
+    for (const name of ['APPDIR', 'APPIMAGE', 'ARGV0', 'OWD']) delete env[name];
+    if (!env.LD_LIBRARY_PATH) delete env.LD_LIBRARY_PATH;
+    const args = ['-c', script, 'restart', String(process.pid), process.env.APPIMAGE, ...process.argv.slice(1)];
+    // bash, because sh can only close the first ten files on some systems.
+    const shell = spawn('bash', args, { cwd: process.env.OWD || app.getPath('home'), env, detached: true, stdio: 'ignore' });
+    shell.on('error', (error) => console.error('Restart failed:', error.message));
+    shell.unref();
+    app.quit();
+  }
+
   // One click takes the user all the way to the newest version.
   async function install() {
     if (!updates.enabled) return;
     if (state.status !== 'ready') await run();
     if (state.status === 'installer') shell.openExternal(RELEASES + CHANNELS[state.channel].page);
     if (state.status !== 'ready') return;
-    app.relaunch();
-    app.quit();
+    restart();
   }
 
   async function setChannel(channel) {
