@@ -78,6 +78,13 @@ const pinPriority = (() => {
     return {
       take,
       direct,
+      // Tries something without keeping what it takes.
+      attempt(work) {
+        const mark = log.length;
+        const result = work();
+        undoTo(mark);
+        return result;
+      },
       used() { // Since the last call.
         const sum = new Map();
         for (const [id, by] of log) sum.set(id, (sum.get(id) || 0) - by);
@@ -88,6 +95,25 @@ const pinPriority = (() => {
   }
 
   // ---- The pinned recipes ----
+
+  // state.pinCounts: how many of a pin to make, by its key. Without an entry it is one.
+  const MOST = 9999;
+  const countOf = (keys) => Math.min(MOST, Math.max(1, Math.floor(Number(keys.map((key) => state.pinCounts?.[key]).find(Boolean)) || 1)));
+
+  function setCount(keys, value) {
+    state.pinCounts = { ...state.pinCounts };
+    for (const key of keys) delete state.pinCounts[key];
+    const count = Math.min(MOST, Math.max(1, Math.floor(Number(value) || 1)));
+    if (count > 1) state.pinCounts[keys[0]] = count;
+    save();
+    render();
+  }
+
+  // An item that is pinned again starts at one.
+  function dropOldCounts() {
+    const pinned = new Set(entries().flatMap(({ keys }) => keys));
+    for (const key of Object.keys(state.pinCounts || {})) if (!pinned.has(key)) delete state.pinCounts[key];
+  }
 
   // A pin comes from a planner recipe, a marked planner item or the item library.
   // The same item from two of them is one entry.
@@ -102,22 +128,22 @@ const pinPriority = (() => {
       } else list.push({ keys: [key], name, id, tree, open, unpin });
     };
     for (const name of state.pins) {
-      add(`recipe:${name}`, name, idOf(name), () => build(name).root, () => select(name), () => { state.pins = state.pins.filter((pin) => pin !== name); });
+      add(`recipe:${name}`, name, idOf(name), (count) => build(name, count).root, () => select(name), () => { state.pins = state.pins.filter((pin) => pin !== name); });
     }
     for (const name of state.bookmarks || []) {
       const id = idOf(name);
-      if (lists('mark', name)) add(`mark:${name}`, name, id, () => libraryTree(id), () => v7Detail(name), () => { state.bookmarks = state.bookmarks.filter((mark) => mark !== name); });
+      if (lists('mark', name)) add(`mark:${name}`, name, id, (count) => libraryTree(id, count), () => v7Detail(name), () => { state.bookmarks = state.bookmarks.filter((mark) => mark !== name); });
     }
     for (const pin of state.atlas9?.pins || []) {
       const id = GUIDES_DB.alias[pin] || pin;
-      if (lists('item', id)) add(`item:${id}`, nameOf(id), id, () => libraryTree(id), () => itemLibrary.open(id), () => { if (itemLibrary.isPinned(id)) itemLibrary.togglePin(id); });
+      if (lists('item', id)) add(`item:${id}`, nameOf(id), id, (count) => libraryTree(id, count), () => itemLibrary.open(id), () => { if (itemLibrary.isPinned(id)) itemLibrary.togglePin(id); });
     }
     const order = Array.isArray(state.pinOrder) ? state.pinOrder : [];
     const place = ({ keys }) => {
       const found = keys.map((key) => order.indexOf(key)).filter((index) => index >= 0);
       return found.length ? Math.min(...found) : Infinity; // New pins go last.
     };
-    return list.map((entry) => [entry, place(entry)]).sort(([, a], [, b]) => (a === b ? 0 : a - b)).map(([entry]) => entry);
+    return list.map((entry) => [entry, place(entry)]).sort(([, a], [, b]) => (a === b ? 0 : a - b)).map(([entry]) => ({ ...entry, count: countOf(entry.keys) }));
   }
 
   // Whether a marked or saved item has a recipe and so belongs to the pinned recipes.
@@ -126,9 +152,10 @@ const pinPriority = (() => {
     return Boolean(id && routes(id).length);
   };
 
-  function libraryTree(id) {
+  function libraryTree(id, count) {
     const [route] = routes(id);
-    const children = ingredients(route).map(([from, num], index) => ({ n: nameOf(from), item: from, num, id: `r.${index}`, children: [] }));
+    const times = Math.ceil(count / route[1]); // One craft can make more than one.
+    const children = ingredients(route).map(([from, num], index) => ({ n: nameOf(from), item: from, num: num * times, id: `r.${index}`, children: [] }));
     return { n: nameOf(id), num: 1, id: 'r', children };
   }
 
@@ -147,15 +174,15 @@ const pinPriority = (() => {
   const installedPart = (id) => profileSync.current().installed.includes(id);
 
   // Fills one recipe from the stock. nodes: node id -> { have, covered }, as js/planner.js shows them.
-  function fill(entry, stock) {
-    const root = entry.tree();
+  function fill(entry, stock, count = entry.count) {
+    const root = entry.tree(count);
     const checks = planned(entry) ? getChecks(entry.name) : {};
     const nodes = new Map();
     const missing = new Map();
     const made = new Set();
     let ticked = 0;
 
-    function need(node, count) {
+    function need(node, amount) {
       const id = node.item || idOf(node.n);
       const leaves = leafNodes(node);
       if (leaves.every((leaf) => checks[leaf.id])) {
@@ -164,8 +191,8 @@ const pinPriority = (() => {
         return true;
       }
       const leaf = !node.children.length;
-      const got = !id ? 0 : leaf ? stock.take(id, count, made) : stock.direct(id, count);
-      const left = count - got;
+      const got = !id ? 0 : leaf ? stock.take(id, amount, made) : stock.direct(id, amount);
+      const left = amount - got;
       if (left <= 1e-9) return cover(node);
       nodes.set(node.id, { have: node.num - left, covered: false });
       if (leaf) {
@@ -193,15 +220,28 @@ const pinPriority = (() => {
     return { nodes, ready, missing: [...missing.values()], made: [...made], done, total: leaves.length, allTicked: ticked >= leaves.length };
   }
 
+  // How many of the wanted ones the free items are enough for.
+  function possible(entry, stock) {
+    let [low, high] = [0, entry.count];
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (stock.attempt(() => fill(entry, stock, middle).ready)) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  }
+
   function solve() {
     const counts = profileSync.current()?.stock || {};
     const stock = openStock(counts);
     const list = entries().map((entry) => {
       const finished = Boolean(planned(entry) && state.finished[entry.name]);
-      const owned = !finished && ownsGear(entry.name, entry.id);
+      // Whoever wants several of an item wants to make them, even with one in the bag.
+      const owned = !finished && entry.count === 1 && ownsGear(entry.name, entry.id);
+      const enough = finished || owned || entry.count === 1 ? 0 : possible(entry, stock);
       // A finished recipe keeps nothing for itself.
       const result = fill(entry, finished || owned ? openStock(counts) : stock);
-      return { ...entry, ...result, finished, owned, used: finished || owned ? new Map() : stock.used() };
+      return { ...entry, ...result, finished, owned, enough, used: finished || owned ? new Map() : stock.used() };
     });
     for (const [index, entry] of list.entries()) {
       entry.alone = entry.ready || entry.finished || entry.owned || fill(entry, openStock(counts)).ready;
@@ -234,9 +274,40 @@ const pinPriority = (() => {
   function badge(entry) {
     if (entry.finished) return ['done', '✓ Marked complete'];
     if (entry.owned) return ['done', '✓ You own this'];
-    if (entry.ready) return ['ready', entry.allTicked ? '✓ All materials ticked' : '✓ You can craft this'];
+    if (entry.ready) return ['ready', entry.allTicked ? '✓ All materials ticked' : entry.count > 1 ? `✓ You can craft all ${fmt(entry.count)}` : '✓ You can craft this'];
+    if (entry.enough) return ['waiting', `You can craft ${fmt(entry.enough)} of ${fmt(entry.count)}`];
     if (entry.alone) return ['waiting', 'Only enough for the recipes above'];
     return null;
+  }
+
+  // − 1 +, or type a number.
+  function stepper({ keys, name, count }) {
+    const box = el('div', 'pin-count');
+    box.dataset.pin = keys[0];
+    const set = (value, part) => {
+      setCount(keys, value);
+      // The page was drawn again: stay on the same control.
+      [...document.querySelectorAll('.pin-count')].find((other) => other.dataset.pin === keys[0])?.querySelector(`[data-part="${part}"]`)?.focus();
+    };
+    const button = (text, label, value, part) => {
+      const result = box.appendChild(btn(text, () => set(value, part)));
+      result.dataset.part = part;
+      result.disabled = value < 1 || value > MOST;
+      result.title = label;
+      result.setAttribute('aria-label', `${label} for ${name}`);
+    };
+    box.append(el('span', 'small', 'Quantity'));
+    button('−', 'One less', count - 1, 'less');
+    const input = box.appendChild(el('input'));
+    input.type = 'number';
+    input.min = 1;
+    input.max = MOST;
+    input.value = count;
+    input.dataset.part = 'number';
+    input.setAttribute('aria-label', `Quantity of ${name}`);
+    input.onchange = () => set(input.value, 'number');
+    button('+', 'One more', count + 1, 'more');
+    return box;
   }
 
   function card(entry, index, count) {
@@ -265,6 +336,7 @@ const pinPriority = (() => {
     title.prepend(itemIcon(entry.name));
     title.dataset.plannerItem = entry.name;
     title.onclick = entry.open;
+    box.append(stepper(entry));
     const percent = entry.finished || entry.owned ? 100 : entry.total ? Math.round((entry.done / entry.total) * 100) : 0;
     const row = box.appendChild(el('div', 'progresshead'));
     row.append(el('span', 'small', entry.finished || entry.owned ? '' : `${entry.done} / ${entry.total} materials`), el('strong', '', `${percent}%`));
@@ -363,7 +435,7 @@ const pinPriority = (() => {
 
   // ---- The recipe pages ----
 
-  const unpinned = (name, player) => fill({ name, keys: [`recipe:${name}`], tree: () => build(name).root }, openStock(player.stock));
+  const unpinned = (name, player) => fill({ name, keys: [`recipe:${name}`], count: 1, tree: (count) => build(name, count).root }, openStock(player.stock));
 
   // A pinned recipe shows its share by priority, any other one what all your items cover.
   recipeStock = (name) => {
@@ -386,10 +458,18 @@ const pinPriority = (() => {
     return line;
   }
 
+  pinCount = (name) => (state.pins.includes(name) ? countOf([`recipe:${name}`, `mark:${name}`, `item:${idOf(name)}`]) : 1);
+
   const drawPage = render;
   render = function () {
+    dropOldCounts();
     drawPage();
     $('recipeStock')?.remove();
+    document.querySelector('#recipeView .pin-count')?.remove();
+    if (page === 'recipe' && state.pins.includes(state.selected)) {
+      const entry = entries().find(({ keys }) => keys.includes(`recipe:${state.selected}`));
+      $('progDetail').after(stepper(entry));
+    }
     const line = page === 'recipe' && recipeLine(state.selected);
     if (!line) return;
     line.id = 'recipeStock';
