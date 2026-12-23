@@ -299,3 +299,41 @@ test('every recipe says how many of its items the player has', async ({}, info) 
   expect(errors).toEqual([]);
   await app.close();
 });
+
+test('the Catacombs page has a bar for the total XP', async ({}, info) => {
+  member.dungeons = { dungeon_types: { catacombs: { experience: 2000 } }, player_classes: { mage: { experience: 500 } } };
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  const total = page.locator('#v7View .panel', { has: page.getByRole('heading', { name: 'Total Catacombs XP' }) });
+  const show = async () => {
+    await page.locator('#homeNav').click();
+    await page.locator('#skills9 [data-skill="CATACOMBS"]').click();
+  };
+  await show();
+  await expect(total).toContainText('Level 0 / 50 · 0%');
+
+  await savePlayer(page);
+  await expect(page.locator('#mySync')).toContainText('synced just now');
+  await settings(page);
+  await show();
+  await expect(total.locator('b')).toHaveText(/^2.000 \/ 569.809.640 XP$/);
+  await expect(total.locator('progress')).toHaveJSProperty('value', 2000);
+  await page.screenshot({ path: info.outputPath('synced.png') });
+
+  // Typing moves the bar, and tracking a class does not change whose XP it shows.
+  await page.getByLabel('XP into level').fill('0');
+  await expect(total.locator('progress')).toHaveJSProperty('value', 1425);
+  await page.getByLabel('Track').selectOption('Mage');
+  await expect(total.locator('progress')).toHaveJSProperty('value', 1425);
+
+  // XP keeps counting after level 50.
+  member.dungeons.dungeon_types.catacombs.experience = 600_000_000;
+  await settings(page);
+  await page.getByRole('button', { name: 'Sync now' }).click();
+  await expect.poll(() => page.evaluate(() => state.atlas9.progress.Catacombs.lv)).toBe(50);
+  await settings(page);
+  await show();
+  await expect(total).toContainText(/600.000.000 \/ 569.809.640 XP/);
+  await expect(total).toContainText(/30.190.360 XP past level 50/);
+  expect(errors).toEqual([]);
+  await app.close();
+});

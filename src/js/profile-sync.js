@@ -142,9 +142,9 @@ const profileSync = (() => {
   function fillLevels(player) {
     const atlas = (state.atlas9 ??= { pins: [], progress: {}, done: {} });
     const levels = playerInspector.levels(player);
-    for (const { id, level, partial } of levels) {
+    for (const { id, level, partial, total } of levels) {
       atlas.progress[id] ??= { rate: 0, stage: 0, goal: topLevel(id) };
-      Object.assign(atlas.progress[id], { lv: level, partial });
+      Object.assign(atlas.progress[id], { lv: level, partial, ...(total && { total }) });
     }
     const mining = levels.find(({ id }) => id === 'MINING');
     if (mining) data.live['Mining level'] = mining.level;
