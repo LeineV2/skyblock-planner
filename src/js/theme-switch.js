@@ -94,6 +94,7 @@
   show();
 
   if (!api) return;
+  root.dataset.platform = api.platform;
   document.getElementById('windowMinimize').onclick = () => api.minimize();
   document.getElementById('windowClose').onclick = () => api.close();
   const maximize = document.getElementById('windowMaximize');

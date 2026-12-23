@@ -60,10 +60,15 @@ module.exports = function startTimer({ planner, url }) {
     overlay.setAlwaysOnTop(true, 'screen-saver');
     overlay.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     overlay.webContents.on('will-navigate', (event) => event.preventDefault());
-    overlay.once('ready-to-show', () => {
-      overlay?.showInactive();
+    const shown = overlay;
+    const reveal = () => {
+      if (overlay !== shown || shown.isDestroyed() || shown.isVisible()) return;
+      shown.showInactive();
       prioritize(os.constants.priority.PRIORITY_ABOVE_NORMAL);
-    });
+    };
+    overlay.once('ready-to-show', reveal);
+    // On Linux with Wayland a hidden window is never drawn, so ready-to-show never comes.
+    if (process.platform === 'linux') overlay.webContents.once('did-finish-load', reveal);
     overlay.on('close', () => {
       const [x, y] = overlay.getPosition();
       try {
