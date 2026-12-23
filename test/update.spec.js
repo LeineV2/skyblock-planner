@@ -186,6 +186,8 @@ test('going back works when the latest release is the installed version', async 
   await actionsBuilds(page).check();
   page = await clickUpdate(`Update to ${ACTIONS}`);
   await page.locator('#settings summary').click();
+  // The page starts with the box empty and ticks it once it knows the setting.
+  await expect(actionsBuilds(page)).toBeChecked();
   await expect(actionsBuilds(page)).toBeEnabled();
   await actionsBuilds(page).uncheck();
   page = await clickUpdate(`Go back to ${first}`);
