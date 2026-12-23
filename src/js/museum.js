@@ -133,7 +133,43 @@
     return root;
   }
 
-  function summary() {
+  // The total the game shows. Hypixel doesn't always list every donation, so the ticks can add up to less.
+  const allXp = xpOf(inOrder);
+  const gameXp = () => (Number.isInteger(state.museumXp) && state.museumXp > 0 && state.museumXp <= allXp ? state.museumXp : null);
+
+  function gameField(change) {
+    const root = el('div', 'museum-game');
+    const label = add(root, 'label', '', 'Museum XP in the game');
+    const input = add(label, 'input');
+    input.inputMode = 'numeric';
+    input.placeholder = 'e.g. 1,250';
+    input.value = gameXp() ? fmt(gameXp()) : '';
+    const note = add(root, 'span', 'small');
+    note.setAttribute('role', 'status');
+    input.onchange = () => {
+      const typed = input.value.replace(/[\s.,]/g, '');
+      const valid = !typed || (/^\d+$/.test(typed) && Number(typed) > 0 && Number(typed) <= allXp);
+      input.setCustomValidity(valid ? '' : `Type a number from 1 to ${fmt(allXp)}.`);
+      if (!input.reportValidity()) return;
+      if (typed) state.museumXp = Number(typed);
+      else delete state.museumXp;
+      input.value = typed ? fmt(state.museumXp) : '';
+      save();
+      change();
+    };
+    input.oninput = () => input.setCustomValidity('');
+    root.refresh = (ticks) => {
+      const game = gameXp();
+      const off = game - ticks;
+      note.textContent = !game ? 'Your SkyBlock level menu shows it under Museum Donations. With it, the total here is always right.'
+        : off > 0 ? `Your ticks add up to ${fmt(ticks)} XP, so ${fmt(off)} XP of donations are not ticked yet.`
+        : off < 0 ? `Your ticks add up to ${fmt(ticks)} XP, which is more. Update the number after you donate, or untick what you have not donated.`
+        : 'Your ticks match it.';
+    };
+    return root;
+  }
+
+  function summary(change) {
     const root = el('section', 'panel');
     const head = add(root, 'div', 'progresshead');
     add(head, 'h2', '', 'Progress');
@@ -157,19 +193,22 @@
       add(row, 'span', 'small', `${fmt(number * PER_MILESTONE)} XP`);
       return [Number(number), row];
     });
-    const max = xpOf(inOrder);
+    const field = gameField(change);
+    facts.after(field);
 
     root.refresh = () => {
       const done = inOrder.filter(isDone);
-      const now = xpOf(done);
+      const ticks = xpOf(done);
+      const now = Math.max(gameXp() || 0, ticks);
+      field.refresh(ticks);
       const reached = Math.min(MILESTONES, Math.floor(now / PER_MILESTONE));
-      count.textContent = `${fmt(done.length)} / ${fmt(inOrder.length)} donated`;
-      all.show(now, max);
-      xp.textContent = `${fmt(now)} / ${fmt(max)}`;
-      level.textContent = `${(now / 100).toFixed(2)} / ${(max / 100).toFixed(2)}`;
+      count.textContent = `${fmt(done.length)} / ${fmt(inOrder.length)} ${now > ticks ? 'ticked' : 'donated'}`;
+      all.show(now, allXp);
+      xp.textContent = `${fmt(now)} / ${fmt(allXp)}`;
+      level.textContent = `${(now / 100).toFixed(2)} / ${(allXp / 100).toFixed(2)}`;
       milestone.textContent = `${reached} / ${MILESTONES}`;
       const left = (reached + 1) * PER_MILESTONE - now;
-      next.textContent = now >= max
+      next.textContent = now >= allXp
         ? 'Everything is donated.'
         : `${fmt(left)} XP to milestone ${reached + 1}: ${[REWARDS[reached + 1], '+1% Bits, +2% bank interest'].filter(Boolean).join(', ')}.`;
       for (const [number, row] of rows) row.classList.toggle('museum-done', number <= reached);
@@ -333,8 +372,28 @@
     checkbox('open', 'Not donated yet');
     const have = checkbox('have', 'Ready to donate');
     have.title = 'Items you have on your saved profile and have not donated';
-    const count = el('p', 'small museum-shown');
+    const line = el('div', 'museum-shown-line');
+    const count = add(line, 'p', 'small museum-shown');
     count.setAttribute('role', 'status');
+    // For a museum that is mostly full: tick everything, then take back what is missing.
+    let before = null;
+    const setAll = (ticks) => {
+      state.museum = { ...ticks };
+      save();
+      refresh();
+    };
+    const tickAll = add(line, 'button', '', 'Tick all shown');
+    tickAll.onclick = () => {
+      before = ticked();
+      setAll({ ...before, ...Object.fromEntries(found.map(({ key }) => [key, true])) });
+      undo.hidden = false;
+    };
+    const undo = add(line, 'button', '', 'Undo');
+    undo.hidden = true;
+    undo.onclick = () => {
+      setAll(before);
+      undo.hidden = true;
+    };
     const list = el('div', 'panel museum-list');
 
     // A tick only updates the rows, so that nothing jumps away under the mouse. A filter lists them anew.
@@ -347,14 +406,17 @@
       const left = found.filter((donation) => !isDone(donation));
       count.textContent = `${fmt(found.length)} ${found.length === 1 ? 'entry' : 'entries'} · ${fmt(xpOf(left))} XP left in this list`;
     };
-    const progress = summary();
+    const progress = summary(() => refresh());
     const player = playerPanel();
     let found = [];
     const fill = () => {
       found = inOrder.filter(matches);
       if (filter.sort === 'xp') found.sort((a, b) => b.xp - a.xp);
       if (filter.sort === 'name') found.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-      list.replaceChildren(...found.map((donation) => donationRow(donation, refresh)));
+      list.replaceChildren(...found.map((donation) => donationRow(donation, () => {
+        undo.hidden = true; // It would take this tick back too.
+        refresh();
+      })));
       if (!found.length) add(list, 'p', 'small', 'Nothing matches.');
       refresh();
     };
@@ -367,7 +429,7 @@
       readSynced();
       refresh();
     }];
-    view.replaceChildren(head, player, progress, cards, controls, count, list, el('p', 'small', 'A set is donated as a whole. Special items can be donated too, but give no XP, so they are not listed.'));
+    view.replaceChildren(head, player, progress, cards, controls, line, list, el('p', 'small', 'A set is donated as a whole. Special items can be donated too, but give no XP, so they are not listed.'));
   }
 
   const renderPage = v7Render;
