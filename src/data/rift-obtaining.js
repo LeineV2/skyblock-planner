@@ -1,5 +1,14 @@
 // How to get each Rift item, by library id. js/guides.js shows the text above the item's recipes, shops and drops.
-// Written from the item, NPC and mob pages of hypixelskyblock.minecraft.wiki. Numbers in brackets are x, y, z in the Rift.
+// Written from the item, NPC and mob pages of hypixelskyblock.minecraft.wiki. The Mountaintop also uses hypixel-skyblock.fandom.com. Numbers in brackets are x, y, z in the Rift.
+(() => {
+// How to reach the places on The Mountaintop, shown on a line of its own.
+const MOUNTAINTOP = '\nThe Mountaintop opens once you have secured the Vampiric Timecharm. You need at least 9 minutes of Rift Time to enter.';
+const WALK_OF_FAME = '\nThe way there is the Walk of Fame on The Mountaintop. The Argofay Doorholder lets you in with the Supreme Timecharm, and each room after that asks for another Timecharm: Chicken N Egg, Mirrorverse, SkyBlock Citizen, Living, Globulate and Vampiric.';
+const CITADEL = `${WALK_OF_FAME} At the end, Obo only lets you into the Cerebral Citadel if you have Shen's Ringalia with you.`;
+const BUREAU = '\nThe Wizardman Bureau opens after the Walk of Fame, once you have the Celestial Timecharm from the Cerebral Citadel. The Vents connect the two. Type "Help Wizardman!" in the chat there to start the trials.';
+const ORES = '\nYoungite, Timite and Obsolite all count toward the Timite collection.';
+const GECKO = '\nSun Gecko gives 5 essence per win, plus 5 for every modifier. The Mountaintop opens once you have secured the Vampiric Timecharm.';
+
 window.RIFT_OBTAINING = {
   // Currency and vermin
   SKYBLOCK_MOTE: 'Walk into the pink orbs all over the Rift (25 Motes each), kill Rift mobs and sell Rift items to a Motes Grubber. Finishing the Mirrorverse gives 60,000 Motes once.',
@@ -7,7 +16,7 @@ window.RIFT_OBTAINING = {
   SKYBLOCK_FLY: 'Vacuum up flies around the Infested House in the West Village with the Turbomax Vacuum Cleaner, then empty it into the Vermin Bin on the ground floor.',
   SKYBLOCK_SPIDER: 'Vacuum up spiders around the Infested House in the West Village with the Turbomax Vacuum Cleaner, then empty it into the Vermin Bin on the ground floor.',
   SKYBLOCK_SILVERFISH: 'Vacuum up silverfish around the Infested House in the West Village with the Turbomax Vacuum Cleaner, then empty it into the Vermin Bin on the ground floor.',
-  ESSENCE_SUN_GECKO: 'Defeat Sun Gecko in the Time Chamber. Oruo The Almighty lets you in, in the Continuum on The Mountaintop (38, 89, 20). A fight gives 5 essence, and more with modifiers.',
+  ESSENCE_SUN_GECKO: `Defeat Sun Gecko in the Time Chamber. Pay 5,000 Motes per fight to Oruo The Almighty in the Continuum, at the entrance of The Mountaintop (38, 89, 20). A win gives 5 essence, plus 5 for every modifier you turn on. There are 7 modifiers, so up to 40 per fight. Keep hitting without a break: your combo makes you hit harder.${MOUNTAINTOP}`,
 
   // Timecharms
   RIFT_TROPHY_WYLDLY_SUPREME: 'Craft it. Catch the Bottled Odonatas in the Wyld Woods. Deadgehogs and Lagoon Leeches in the Black Lagoon drop the spines and Lil\' Pads, and Leech Supreme drops the fragments.',
@@ -17,7 +26,7 @@ window.RIFT_OBTAINING = {
   RIFT_TROPHY_LAZY_LIVING: 'Craft it. Mine Living Metal in the Living Cave and kill Frozilles in the Living Stillness for Frosty Crux.',
   RIFT_TROPHY_SLIME: 'Craft it. Bacte in the Colosseum drops 8 Bacte Fragments per kill, and Shys in the Wyld Woods drop Shy Crux.',
   RIFT_TROPHY_VAMPIRIC: 'Craft it once you have Vampire Slayer 3. The Bloodbadges are the expensive part and need Coven Seals from the Riftstalker Bloodfiend.',
-  RIFT_TROPHY_MOUNTAIN: 'Complete the third sequence in the Cerebral Citadel on The Mountaintop. Shen Citrinitas gives it to you (-260, 18, -68).',
+  RIFT_TROPHY_MOUNTAIN: `Solve the third lamp puzzle in the Cerebral Citadel. Every stone button flips its own lamp and some others, and all lamps have to be lit: press 2, 5, 6 and 7. The second puzzle before it is 2, 4 and 6, and the first one is every button once. The left wooden button resets the lamps, the right one picks the puzzle. Then talk to Shen Citrinitas (-260, 18, -68).${CITADEL}`,
 
   // Necklace, cloak, belts and gloves
   RIFT_NECKLACE_INSIDE: 'Place the Supreme Timecharm in the Rift Gallery, then claim the necklace from Elise there. It gets stronger with every Timecharm you secure, up to 8.',
@@ -26,9 +35,9 @@ window.RIFT_OBTAINING = {
   SILKRIDER_SAFETY_BELT: 'Bring 8 Bottled Odonatas to the Argofay Bughunter in the Wyld Woods (-85, 108, 97).',
   LEECH_BELT: 'Craft it from a Silkrider Safety Belt. Leech Supreme below the Black Lagoon drops 8 fragments per kill, which is enough.',
   VERMIN_BELT: 'Vacuum up 15 flies for Kat in the Infested House (-34, 70, -90), then trade in a Leech Belt. Unlock the Disinfestor Gloves first.',
-  GOLDEN_BELT: 'Complete the fifth sequence in the Cerebral Citadel on The Mountaintop. Shen Magnum Opus gives it to you (-260, 18, -68).',
+  GOLDEN_BELT: `Solve the fifth lamp puzzle in the Cerebral Citadel: press 3, 5, 6 and 7. The fourth one before it is 3, 4 and 7. Then talk to Shen Magnum Opus (-260, 18, -68), who also replaces a lost belt.${CITADEL}`,
   DISINFESTOR_GLOVES: 'Vacuum up 4 flies, 4 spiders and 4 silverfish for Kat in the Infested House (-34, 70, -90), then pay with Shadow Crux.',
-  SHENS_RINGALIA: 'Finish the Combat quest of Madame Eleanor Q. Goldsworth X on The Mountaintop (23, 154, 43), which takes place outside the Rift. Then buy it there.',
+  SHENS_RINGALIA: `Buy it from Madame Eleanor Q. Goldsworth X on The Mountaintop (23, 154, 43) after you have done her mirror quest and those of the other four Eleanors, who give you Eleanor's Armor.\nFor her quest, go to Arachne's Burrow or Arachne's Sanctuary in the Spider's Den, outside the Rift. Wear a full combat set (such as Strong Dragon, Necron's or Crimson Armor), equip a Legendary Wolf, Tiger, Enderman, Phoenix or Dragon Pet and hold a strong sword (such as Aspect of the Dragons, Livid Dagger or Hyperion). Then leave with a command like /hub.${MOUNTAINTOP}`,
 
   // Helmets
   WYLD_HELMET: 'Buy it from the Argofay Trafficker at (-150, 112, 114) in the Wyld Woods.',
@@ -37,7 +46,7 @@ window.RIFT_OBTAINING = {
   DETRANSFIGURED_MASK: 'Bring the Anti-Morph Potion to Detransfigured Seraphine in the Barry Center (-16, 71, -101), then trade in an Agaricus Cap Cap.',
   ANTI_BITE_SCARF: 'Craft it from a Used Detransfigured Face. Unlocked at Vampire Slayer 1; the Riftstalker Bloodfiend drops the Coven Seals.',
   ANTI_BITE_SCARF_2: 'Upgrade the Legendary Anti-Bite Scarf with Bloodbadges. Unlocked at Vampire Slayer 4. Scarf\'s Studies comes from Floor II of the Catacombs, outside the Rift.',
-  WIZARD_FACE: 'Talk to Wizardman in the Wizardman Bureau while wearing the W Logo, Wizardman Leggings and Ugly Boots. Winning Wizardman\'s trials gives the fragments for those three pieces.',
+  WIZARD_FACE: `Talk to Wizardman in the Wizardman Bureau while wearing the W Logo, Wizardman Leggings and Ugly Boots. Each of the three needs 4 fragments, and every trial you win gives 1, so that is 12 wins.${BUREAU}`,
   WARM_WIZARD_FACE: 'Craft it from a Wizard Face and the Legendary Anti-Bite Scarf. Unlocked at Vampire Slayer 1.',
   WARM_WIZARD_FACE_2: 'Combine a Wizard Face with the Mythic Anti-Bite Scarf, or upgrade a Warm Wizard Face. Unlocked at Vampire Slayer 4.',
   RETRO_ENCABULATING_VISOR: 'Unhinged Kloon in the West Village (-56, 79, -14) gives it to you at the start of their quest. After the quest it costs 1,000 Motes there.',
@@ -48,7 +57,7 @@ window.RIFT_OBTAINING = {
   ETALPTSEHC_NORI: 'Finish the Mirrorverse, then trade a Wyld Chain Top and Shadow Crux to ttemme .rD there.',
   ORANGE_CHESTPLATE: 'Craft it from an etalptsehC norI. Unlocked at Half-Eaten Carrot II; collect the carrots in the Half-Eaten Cave.',
   LIVELY_SEPULTURE_CHESTPLATE: 'Craft it from an Orange Chestplate with Living Metal Hearts, Bloodbadges and Wilted Berberis Bunches.',
-  S_LOGO_CHESTPLATE: 'Craft it from a Lively Sepulture Chestplate. Win Wizardman\'s Wizard Brawl trial for the fragments.',
+  S_LOGO_CHESTPLATE: `Craft it from a Lively Sepulture Chestplate. Win Wizardman's Wizard Brawl trial 4 times for the fragments.${BUREAU}`,
   TEST_VAMPIRE_CHESTPLATE: 'Not obtainable. This is an admin-only item.',
 
   // Leggings
@@ -56,21 +65,21 @@ window.RIFT_OBTAINING = {
   CHICKEN_LEGGS: 'Craft them from Wyld Leggings. Volts and Chickens in the Dreadfarm drop the crux and the Metaphoric Eggs.',
   FEMURGROWTH_LEGGINGS: 'Craft them from Chicken Leggs. Bacte in the Colosseum drops 8 fragments per kill, Shadows in the West Village drop Shadow Crux and Volts in the Dreadfarm drop Volt Crux.',
   LEGGINGS_OF_THE_COVEN: 'Craft them from Femurgrowth Leggings and Leggings of the Pack, which you make outside the Rift. Unlocked at Vampire Slayer 3.',
-  WIZARDMAN_LEGGINGS: 'Craft them from Leggings of the Coven. Win Wizardman\'s Quad Link Legacy trial for the fragments.',
-  BURNED_PANTS: 'Help Ikrus on The Mountaintop (9, 157, 60) try to reach the sun. You get them together with an Enigma Soul.',
+  WIZARDMAN_LEGGINGS: `Craft them from Leggings of the Coven. Win Wizardman's Quad Link Legacy trial 4 times for the fragments.${BUREAU}`,
+  BURNED_PANTS: `Talk to Ikrus on The Mountaintop (9, 157, 60) and help with the flight to the sun. Keep choosing higher numbers; 40 or 50 gives you the pants. You also get an Enigma Soul.${MOUNTAINTOP}`,
 
   // Boots
   WYLD_BOOTS: 'Buy them from the Argofay Trafficker at (-136, 88, 114) in the Wyld Woods.',
   GUNTHER_SNEAKERS: 'Craft them from Wyld Boots. Finish the Rift Race in under 35 seconds for the Gunthesizer Lichen, and kill Shadows in the West Village for the crux.',
   EXCEEDINGLY_COMFY_SNEAKERS: 'Trade in Gunther\'s Sneakers and pay Seymour at Taylor\'s in the Village Plaza (-27, 71, -44).',
   SNAKE_IN_A_BOOT: 'Craft it from Exceedingly Comfy Sneakers. Unlocked at Living Metal Heart I.',
-  UGLY_BOOTS: 'Craft them from Snake-in-a-Boot. Win Wizardman\'s Temporal Race trial for the fragments.',
+  UGLY_BOOTS: `Craft them from Snake-in-a-Boot. Win Wizardman's Temporal Race trial 4 times for the fragments.${BUREAU}`,
 
   // Eleanor's Armor
-  ELEANOR_CAP: 'Take the quest of Madame Eleanor Q. Goldsworth V on The Mountaintop (5, 150, 22). Outside the Rift, wear full Cropie, Squash, Fermento or Helianthus Armor, equip a Legendary Elephant or Mooshroom Cow Pet and hold a crop-specific farming tool, such as Euclid\'s Wheat Sickle. Stand in the carrot field of The Barn (121 to 134, 81 to 88, -291 to -282) and say "Eleanor is the best!". Then claim it in the Rift.',
-  ELEANOR_TUNIC: 'Take the quest of Madame Eleanor Q. Goldsworth IX on The Mountaintop (37, 129, 41). Outside the Rift, wear a full fishing armor set, such as Sponge or Diver\'s Armor, equip a Legendary Flying Fish or Ammonite Pet and hold a fishing rod. Go to the cave in the Dwarven Mines near (-121, 205, -60) and splash yourself with any potion. Then claim it in the Rift.',
-  ELEANOR_TROUSERS: 'Take the quest of Madame Eleanor Q. Goldsworth VII on The Mountaintop (8, 179, 38). Outside the Rift, wear a full golden set (Armor of Divan, Diver\'s, Golden or Gold Hunter Armor), equip a Legendary Ocelot Pet and stand at the far corner of the Jungle Island in The Park (-469, 127, -84). Then claim them in the Rift.',
-  ELEANOR_SLIPPERS: 'Take the quest of Madame Eleanor Q. Goldsworth I on The Mountaintop (0, 114, 35). Outside the Rift, wear full Heat, Flamebreaker or Sorrow Armor or Armor of Divan, equip a Legendary Armadillo, Mithril Golem, Scatha, Silverfish or Snail Pet and hold a drill. Sneak twice within a second in Slimehill (32 to 52, 64 to 75, 3 to 27). Then claim them in the Rift.',
+  ELEANOR_CAP: `Take the quest of Madame Eleanor Q. Goldsworth V on The Mountaintop (5, 150, 22). Outside the Rift, wear full Cropie, Squash, Fermento or Helianthus Armor, equip a Legendary Elephant or Mooshroom Cow Pet and hold a crop-specific farming tool, such as Euclid's Wheat Sickle. Stand in the carrot field of The Barn (121 to 134, 81 to 88, -291 to -282) and say "Eleanor is the best!". Then claim it in the Rift.${MOUNTAINTOP}`,
+  ELEANOR_TUNIC: `Take the quest of Madame Eleanor Q. Goldsworth IX on The Mountaintop (37, 129, 41). Outside the Rift, wear a full fishing armor set, such as Sponge or Diver's Armor, equip a Legendary Flying Fish or Ammonite Pet and hold a fishing rod. Go to the cave in the Dwarven Mines near (-121, 205, -60) and splash yourself with any potion. Then claim it in the Rift.${MOUNTAINTOP}`,
+  ELEANOR_TROUSERS: `Take the quest of Madame Eleanor Q. Goldsworth VII on The Mountaintop (8, 179, 38). Outside the Rift, wear a full golden set (Armor of Divan, Diver's, Golden or Gold Hunter Armor), equip a Legendary Ocelot Pet and stand at the far corner of the Jungle Island in The Park (-469, 127, -84). Then claim them in the Rift.${MOUNTAINTOP}`,
+  ELEANOR_SLIPPERS: `Take the quest of Madame Eleanor Q. Goldsworth I on The Mountaintop (0, 114, 35). Outside the Rift, wear full Heat, Flamebreaker or Sorrow Armor or Armor of Divan, equip a Legendary Armadillo, Mithril Golem, Scatha, Silverfish or Snail Pet and hold a drill. Sneak twice within a second in Slimehill (32 to 52, 64 to 75, 3 to 27). Then claim them in the Rift.${MOUNTAINTOP}`,
 
   // Accessories
   CRUX_TALISMAN_1: 'Craft it. Shys in the Wyld Woods drop Shy Crux.',
@@ -79,18 +88,18 @@ window.RIFT_OBTAINING = {
   CRUX_TALISMAN_4: 'Upgrade a Crux Artifact. Scribes in the Village Plaza drop Scribe Crux.',
   CRUX_TALISMAN_5: 'Upgrade a Crux Relic. Frozilles in the Living Stillness drop Frosty Crux.',
   CRUX_TALISMAN_6: 'Upgrade a Crux Heirloom. Splatters in the Stillgore Château drop Splatter Crux.',
-  CRUX_TALISMAN_7: 'Upgrade a Crux Chronomicon. Puffs on The Mountaintop have a 10% chance to drop Puff Crux; chain several Puffs together for more.',
+  CRUX_TALISMAN_7: `Upgrade a Crux Chronomicon with 128 Puff Crux. Puffs appear above you while you move around on The Mountaintop. Link up to 10 of them and pop them together, because every linked Puff raises the drop chance by 10%.${MOUNTAINTOP}`,
   HARMONIOUS_SURGERY_TOOLKIT: 'Trade a Bottled Odonata and Motes to the Argofay Bugshopper in the Wyld Woods (-95, 110, 95).',
   WARDING_TRINKET: 'Find and imbue all the glyphs on Sorcerer Okron\'s house in the West Village (-70, 81, -110). After the quest it costs 1,000 Motes and 8 Shadow Crux there.',
   DEFECTIVE_MONITOR: 'Finish the quest of Unhinged Kloon in the West Village (-56, 79, -14): hack 8 terminals with the visor and set them to Kloon\'s rainbow colors in order. After the quest it costs 1,000 Motes there.',
   RING_OF_BROKEN_LOVE: 'Solve Detective Amog\'s first reverse-murder case. It starts at the Murder House in the Village Plaza (-50, 68, -37). You can buy the ring again from Amog afterwards.',
   RING_OF_ETERNAL_LOVE: 'Solve Detective Amog\'s second reverse-murder case. Joliet gives it to you.',
   GARLIC_FLAVORED_GUMMY_BEAR: 'Craft it. Unlocked at Vampire Slayer 3. Make the Re-heated Gummy Polar Bears outside the Rift.',
-  COMBO_MANIA_TALISMAN: 'Buy it with Sun Gecko Essence from Oruo The Almighty in the Continuum on The Mountaintop (38, 89, 20).',
+  COMBO_MANIA_TALISMAN: `Buy it for 50 Sun Gecko Essence from Oruo The Almighty in the Continuum (38, 89, 20).${GECKO}`,
   PUNCHCARD_ARTIFACT: 'Bid Motes on it in Shen\'s Auction in Barrier Street. The highest bidders win it when the auction ends. You need the Globulate Timecharm secured and 10 minutes of Rift Time to enter.',
   RIFT_PRISM: 'Bid Motes on it in Shen\'s Auction in Barrier Street. The highest bidders win it when the auction ends. You need the Globulate Timecharm secured and 10 minutes of Rift Time to enter. It was also a reward in the Raffle of the Century.',
-  IQ_POINT: 'Pick the right box in Ubik Von Neumann\'s Three Options game on The Mountaintop (21, 107, 54).',
-  TWO_IQ_POINT: 'Craft it from 9 IQ Points, which you win in Ubik Von Neumann\'s Three Options game on The Mountaintop.',
+  IQ_POINT: `Win Ubik Von Neumann's Three Options game on The Mountaintop (21, 107, 54). Pick one of three boxes. Ubik then opens a wrong one and asks if you want to switch. Always switch, because that wins 2 out of 3 times. The first time you switch, answer that it increases the odds, and you also get an Enigma Soul.${MOUNTAINTOP}`,
+  TWO_IQ_POINT: `Craft it from 9 IQ Points, which you win in Ubik Von Neumann's Three Options game on The Mountaintop (21, 107, 54). Always switch boxes there.${MOUNTAINTOP}`,
   BIG_BRAIN_TALISMAN: 'Complete the optional part of the fifth puzzle in the Mirrorverse.',
   TINY_DANCER: 'Complete the whole dance in the sixth puzzle of the Mirrorverse.',
   TEST_BUCKET_PLEASE_IGNORE: 'Complete the fourth puzzle of the Mirrorverse in hard mode. Press the wooden button at the start of the puzzle to turn hard mode on.',
@@ -112,7 +121,7 @@ window.RIFT_OBTAINING = {
   SILVERTWIST_KARAMBIT: 'Craft it from a Silver-Laced Karambit. Unlocked at Vampire Slayer 4. Make the Silver Fangs outside the Rift from Enchanted Ghast Tears.',
   STEAK_STAKE: 'Craft it. Unlocked at Vampire Slayer 2. The Riftstalker Bloodfiend drops the Coven Seals.',
   SHARP_STEAK_STAKE: 'Craft it from a Steak Stake and 8 Cruxmotions. Unlocked at Vampire Slayer 3.',
-  TIME_KNIFE: 'Pick it up during the Sun Gecko fight while the Revival modifier is on. It only exists in that fight.',
+  TIME_KNIFE: `Pick it up in the Time Chamber during the Sun Gecko fight while the Revival modifier is on. It hits Sun Gecko from a distance, so your combo keeps going. It only exists in that fight.${GECKO}`,
   SWORD_OF_THE_MULTIVERSE: 'Not obtainable. This is an admin-only item.',
   GATEWAY_WAND: 'Not obtainable. This is an admin-only item.',
   TEST_WAND_WEAPON: 'No known way to get it. The wiki has no page for this test item.',
@@ -120,33 +129,33 @@ window.RIFT_OBTAINING = {
   ASPECT_OF_THE_LEECH_2: 'Upgrade the Uncommon Aspect of the Leech. The Transmission Tuners are a drop from Voidgloom Seraph III and IV, outside the Rift.',
   ASPECT_OF_THE_LEECH_3: 'Upgrade the Rare Aspect of the Leech. Buy the Super Leech Modifiers from Oruo The Almighty with Sun Gecko Essence.',
   WAND_OF_WARDING: 'Sorcerer Okron in the West Village (-70, 81, -110) gives it to you at the start of their quest. After the quest it costs 1,000 Motes there.',
-  STAFF_OF_THE_RISING_MOON: 'You get it when you enter Wizardman\'s Wizard Brawl trial without one in your inventory.',
+  STAFF_OF_THE_RISING_MOON: `You get it when you enter Wizardman's Wizard Brawl trial without one in your inventory.${BUREAU}`,
   FARMING_WAND: 'Talk to Shania in the Dreadfarm (-47, 72, -161).',
   HORSEZOOKA: 'Claim it from Cowboy Nick in the Village Plaza (-13, 70, -7).',
   EMMETT_POINTER: 'Claim it from Dr. Emmett when you enter the seventh puzzle of the Mirrorverse.',
   TURBOMAX_VACUUM: 'Claim it from Kat in the Infested House in the West Village (-34, 70, -90).',
   BERBERIS_BLOWGUN: 'Craft it from Wilted Berberis. Unlocked at Wilted Berberis II.',
-  TIME_GUN: 'Craft it from a Berberis Blowgun and Youngite. Unlocked at Timite I.',
+  TIME_GUN: 'Craft it from a Berberis Blowgun and 32 Youngite. Unlocked at Timite I. It turns Youngite into Timite and Timite into Obsolite.',
   LARVA_HOOK: 'Buy it with Shy Crux from the Argofay Bugshopper in the Wyld Woods (-95, 110, 95).',
   SILKWIRE_STICK: 'Bring 6 Larva Silk to the Argofay Bughunter in the Wyld Woods (-85, 108, 97).',
 
   // Mining
   SELF_RECURSIVE_PICKAXE: 'Craft it from a Leech Sword or a Tactician\'s Murder Weapon. Autonulls in the Living Cave drop Nullified Metal.',
-  ANTI_SENTIENT_PICKAXE: 'Buy it from Chipper McPickaxe on The Mountaintop (17, 101, 27).',
-  EON_PICKAXE: 'Craft it from an Anti-Sentient Pickaxe and Youngite. Unlocked at Timite I.',
-  CHRONO_PICKAXE: 'Craft it from an Eon Pickaxe and Timite. Unlocked at Timite III.',
+  ANTI_SENTIENT_PICKAXE: `Buy it from Chipper McPickaxe, a talking pickaxe near the bottom of The Mountaintop (17, 101, 27). It mines Youngite. Keep your Self-Recursive Pickaxe, because players report that this one doesn't give Living Metal.${MOUNTAINTOP}`,
+  EON_PICKAXE: 'Craft it from an Anti-Sentient Pickaxe and 32 Youngite. Unlocked at Timite I. You need it to mine Timite.',
+  CHRONO_PICKAXE: 'Craft it from an Eon Pickaxe and 64 Timite. Unlocked at Timite III. You need it to mine Obsolite.',
   LIVING_METAL: 'Mine the lapis ore in the Living Cave with a Self-Recursive Pickaxe. A new ore appears next to the one you mined; keep following it, because the reward grows every 10 blocks, up to 5×. You get double in the Living Stillness.',
   METAL_HEART: 'Find a Living Metal Snake in the Living Cave or Living Stillness and use a Frozen Water Pungi on it. Then mine it from tail to head with a Self-Recursive Pickaxe or better.',
   FROZEN_WATER: 'Mine the ice in the Living Stillness.',
   FROZEN_WATER_PUNGI: 'Craft it. Mine Frozen Water in the Living Stillness and kill Autonulls in the Living Cave for Nullified Metal.',
   NULLIFIED_METAL: 'Kill Autonulls in the Living Cave.',
-  YOUNGITE: 'Mine the light blue glass panes on The Mountaintop with an Anti-Sentient Pickaxe or better. Each one gives 1.',
-  TIMITE: 'Use a Time Gun on Youngite on The Mountaintop for 2 seconds until it turns blue, then mine it with an Eon or Chrono Pickaxe. Each one gives 1.',
-  OBSOLITE: 'Use a Time Gun on Timite on The Mountaintop for 2 seconds until it turns purple, then mine it with a Chrono Pickaxe. Each one gives 1.',
-  HIGHLITE: 'Craft it from ores of The Mountaintop. Unlocked at Timite IV.',
-  SATELITE: 'Craft it from a Highlite and ores of The Mountaintop. Unlocked at Timite V.',
-  DISCRITE: 'Craft it from ores of The Mountaintop. Unlocked through the Timite collection.',
-  SPOTLITE: 'Keep a Discrite until it evolves. That takes 300 hours, or half as long in the Time Pocket.',
+  YOUNGITE: `Mine the light blue glass panes on The Mountaintop with an Anti-Sentient Pickaxe or better. Each one gives 1.${ORES}${MOUNTAINTOP}`,
+  TIMITE: `Use a Time Gun on Youngite on The Mountaintop for 2 seconds until it turns blue, then mine it with an Eon or Chrono Pickaxe. Each one gives 1, and 2 seconds of Rift Time back.${ORES}${MOUNTAINTOP}`,
+  OBSOLITE: `Use a Time Gun on Timite on The Mountaintop for 2 seconds until it turns purple, then mine it with a Chrono Pickaxe. Each one gives 1.${ORES}${MOUNTAINTOP}`,
+  HIGHLITE: 'Craft it from 32 Youngite, 32 Timite and 16 Obsolite, which you mine on The Mountaintop. Unlocked at Timite IV. You can take it out of the Rift, so it is also sold on the Bazaar.',
+  SATELITE: 'Craft it from a Highlite, 64 Youngite, 32 Timite and 32 Obsolite, which you mine on The Mountaintop. Unlocked at Timite V.',
+  DISCRITE: 'Craft it from 64 Youngite, 256 Timite and 256 Obsolite, which you mine on The Mountaintop. Unlocked through the Timite collection. It grows on its own and turns into Spotlite after 300 hours.',
+  SPOTLITE: 'Keep a Discrite until it evolves. That takes 300 hours, or 150 in the Time Pocket, which you unlock at Timite II. You can also buy it on the Bazaar.',
   LM_EGG_CAP: 'Craft it from Living Metal, which you mine in the Living Cave.',
   LM_EGG_CHEST: 'Craft it from Living Metal, which you mine in the Living Cave.',
   LM_EGG_LEGS: 'Craft it from Living Metal, which you mine in the Living Cave.',
@@ -183,7 +192,7 @@ window.RIFT_OBTAINING = {
   SCRIBE_CRUX: 'Kill Scribes in the Village Plaza. The Crux Talisman and its upgrades give you more per kill.',
   FROSTY_CRUX: 'Kill Frozilles in the Living Stillness. The Crux Talisman and its upgrades give you more per kill.',
   SPLATTER_CRUX: 'Kill Splatters in the Stillgore Château. The Crux Talisman and its upgrades give you more per kill.',
-  PUFF_CRUX: 'Kill Puffs on The Mountaintop. Chain several Puffs together before you kill them for more. The Crux Talisman and its upgrades help too.',
+  PUFF_CRUX: `Pop Puffs on The Mountaintop. They appear above your head while you move and stay for about 100 seconds. Puffs close to each other link up with blue particles and all die together. Each linked Puff raises the drop chance by 10%, so a chain of 10 is a sure drop. A Berberis Blowgun reaches them in the air. The Gravity Potion from the vending machine makes more of them appear, and the Crux Talisman and its upgrades give you more crux.${MOUNTAINTOP}`,
   CRUXMOTION: 'Craft it from one of each: Shy, Shadow, Volt, Scribe, Frosty and Splatter Crux.',
   DEADGEHOG_SPINE: 'Kill Deadgehogs in the Black Lagoon.',
   LIL_PAD: 'Kill Lagoon Leeches in the Black Lagoon.',
@@ -257,7 +266,7 @@ window.RIFT_OBTAINING = {
   BEDWARS_WOOL: 'Break the tree on "Your" Island in the Village Plaza.',
   REED_BOAT: 'Buy all five Rift Time upgrades from Reed in the Lagoon Hut (-212, 72, 60). They cost 16 Larva Silk, 64 Wilted Berberis, 128 Half-Eaten Carrots, a Living Metal Anchor and 8 Bacte Fragments. Then buy the boat for 25,000 Motes.',
   DETECTIVE_SCANNER: 'Claim it from Detective Amog, who starts out at the Murder House in the Village Plaza (-50, 68, -37).',
-  DETECTIVE_WALLET: 'Finish Detective Amog\'s cases, then kill Amog one last time on The Mountaintop.',
+  DETECTIVE_WALLET: `Finish Detective Amog's cases, then find Amog on The Mountaintop (25, 177, 41) and near the summit (-4, 187, 42), and kill Amog one last time. The wallet sells for 500,000 coins outside the Rift.${MOUNTAINTOP}`,
   RIFT_STABILITY_ELIXIR: 'Talk to Inverted Sirius in the Wyld Woods and to the people in the Shifted Tavern. Then get it from the Argofay Serialbather in the Wyld Woods (-137, 119, 115).',
   FAMILY_DOUBLOON: 'Give a Stability Elixir to Inverted Sirius in the Wyld Woods (-96, 75, 190).',
   RIFT_JUMP_ELIXIR: 'Buy it from Shifted in the Shifted Tavern (-120, 73, 174).',
@@ -268,16 +277,16 @@ window.RIFT_OBTAINING = {
   DEAD_CAT_DETECTOR: 'Talk to Sad Jacquelle in the Wyld Woods (-122, 120, 137) and take it from the chest in her hut.',
   KEY_TO_KAT_SOUL: 'Vacuum up 40 silverfish for Kat in the Infested House in the West Village (-34, 70, -90).',
   FAKE_NEUROSCIENCE_DEGREE: 'Vacuum up 30 flies, 40 spiders and 60 silverfish for Kat in the Infested House (-34, 70, -90), then pay with Motes, Volt Crux and Shadow Crux.',
-  UBIKS_CUBE: 'Finish Ubik Von Neumann\'s Split or Steal game on The Mountaintop.',
-  FREE_WILL: 'Play Ubik\'s Averages with Ubik Von Neumann on The Mountaintop. You win it if your number is among the 10% closest to half of the average.',
-  UGLY_BOOTS_FRAGMENT: 'Beat Wizardman in the Temporal Race trial in the Wizardman Bureau.',
-  TIGHT_PANTS_FRAGMENT: 'Beat Wizardman in the Quad Link Legacy trial in the Wizardman Bureau.',
-  S_LOGO_FRAGMENT: 'Beat Wizardman in the Wizard Brawl trial in the Wizardman Bureau.',
-  SUPER_LEECH_MODIFIER: 'Buy it with Sun Gecko Essence from Oruo The Almighty in the Continuum on The Mountaintop (38, 89, 20).',
-  GRANDMAS_KNITTING_NEEDLE: 'Buy it with Sun Gecko Essence from Oruo The Almighty in the Continuum on The Mountaintop (38, 89, 20).',
-  FAKE_SHURIKEN: 'Buy it with Sun Gecko Essence from Oruo The Almighty in the Continuum on The Mountaintop (38, 89, 20).',
+  UBIKS_CUBE: `Play Tit For Tat (Split or Steal) with Ubik Von Neumann on The Mountaintop. Choose Split in the first round, then always copy what Ubik did in the round before. A game takes 5 to 9 rounds. You also get an Enigma Soul.${MOUNTAINTOP}`,
+  FREE_WILL: `Play Averages with Ubik Von Neumann on The Mountaintop. Pick a number from 1 to 100. The round lasts one SkyBlock year, and the 10% of players closest to half of the average win one. A winning pick at least 4 times the average is said to give 2. You can also buy it on the Bazaar, outside the Rift.${MOUNTAINTOP}`,
+  UGLY_BOOTS_FRAGMENT: `Beat Wizardman in the Temporal Race trial, a parkour race. Punch the rewind buttons along the track to throw Wizardman back a few seconds. It gives 1 fragment per win, and you can repeat it as often as you like.${BUREAU}`,
+  TIGHT_PANTS_FRAGMENT: `Beat Wizardman in the Quad Link Legacy trial, which is a game of Connect Four. It gives 1 fragment per win, and you can repeat it as often as you like.${BUREAU}`,
+  S_LOGO_FRAGMENT: `Beat Wizardman in the Wizard Brawl trial, which gives 1 fragment per win. Wizardman has 12 hearts, and every hit with the Staff of the Rising Moon takes 1. Jump twice to fly, and stay out of the lava. You can repeat the trial as often as you like.${BUREAU}`,
+  SUPER_LEECH_MODIFIER: `Buy it with Sun Gecko Essence from Oruo The Almighty in the Continuum (38, 89, 20). The Epic Aspect of the Leech needs 2.${GECKO}`,
+  GRANDMAS_KNITTING_NEEDLE: `Buy it for 50 Sun Gecko Essence from Oruo The Almighty in the Continuum (38, 89, 20).${GECKO}`,
+  FAKE_SHURIKEN: `Buy 16 of them for 32 Sun Gecko Essence from Oruo The Almighty in the Continuum (38, 89, 20). You can also buy them on the Bazaar, outside the Rift.${GECKO}`,
   REMOTE_TIME_CHAMBER_REMOTE: 'No known way to get it. It is in the game\'s item list, but the wiki has no page for it.',
-  'POTION_RIFT_GRAVITY;1': 'Buy it from the vending machine on The Mountaintop for 1,000 Motes. It takes effect right away and lasts 10 minutes.',
+  'POTION_RIFT_GRAVITY;1': `Buy it from the vending machine on The Mountaintop for 1,000 Motes. The machine drops it on the ground, so it takes effect right away and lasts 10 minutes. More Puffs appear, but you lose 50 Speed.${MOUNTAINTOP}`,
 
   // Pets, travel and collectibles
   'RIFT_FERRET;3': 'Vacuum up 20 flies, 10 spiders and 20 silverfish for Kat in the Infested House (-34, 70, -90), then pay 12 Riftwart Roots and 3,000 Motes.',
@@ -295,3 +304,4 @@ window.RIFT_OBTAINING = {
   SLICE_OF_GREEN_VELVET_CAKE: 'Only from the Raffle of the Century event: daily quests, raffle milestones and compensation rewards.',
   SLICE_OF_RED_VELVET_CAKE: 'Only from the Raffle of the Century event: daily quests, raffle milestones and compensation rewards.',
 };
+})();

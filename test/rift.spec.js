@@ -31,6 +31,12 @@ test('Rift items say how to get them', async ({}, info) => {
   await page.evaluate(() => itemLibrary.open('EON_PICKAXE'));
   await expect(page.locator('.obtain9 + .route9')).toContainText('Crafting table');
 
+  // The Mountaintop: how to solve it and, on another line, how to get there.
+  await page.evaluate(() => itemLibrary.open('RIFT_TROPHY_MOUNTAIN'));
+  await expect(obtain).toContainText('press 2, 5, 6 and 7');
+  await expect(obtain).toContainText("Shen's Ringalia");
+  expect(await obtain.evaluate((text) => text.innerText.split('\n').length)).toBe(2);
+
   // Other items stay as they were.
   await page.evaluate(() => itemLibrary.open('HYPERION'));
   await expect(page.getByRole('heading', { name: 'How to obtain' })).toBeVisible();
