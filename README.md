@@ -25,6 +25,16 @@ The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass
 - What is behind the window can't be blurred.
 - A glass window has no Windows title bar. Drag it by the bar at the top.
 
+## Your player
+
+Type your Minecraft name under **Your player** in the settings menu. The planner then loads your SkyBlock profile when it starts, every 5 minutes, when you come back to its window, and when you click **Sync now**. If you have several profiles, choose one there.
+
+- **Recipes** count the materials in your inventory, ender chest, backpacks, vault, bags and sacks, and your coins and essence. Items that can be made from one other item count too: 320 Enchanted Diamonds are enough for a Refined Diamond.
+- **Pinned recipes** have an order. Number 1 gets your items first, and the next ones only get what is left, so nothing counts twice. Drag a card or use its arrows to change the order.
+- **Accessories, gear, HOTM perks, attributes, essence upgrades, skills, Slayers, dungeons and collections** are filled in from the profile. A lower accessory of a family counts as done when you have a higher one. What you ticked by hand stays. Levels and collection amounts you typed in are replaced by the real ones.
+- Gemstones and reforges on your gear still have to be ticked by hand, and items in the museum are not seen.
+- The game only shares your items if the API settings in the SkyBlock menu are on. Hypixel can take a few minutes to publish a change.
+
 ## Item value tracker
 
 Right-click any item in the planner and choose **Track value**. The tracker shows its live Bazaar and Auction House prices from [Hypixel's public API](https://api.hypixel.net/), which has new Bazaar prices every 20 seconds and new auctions every minute.

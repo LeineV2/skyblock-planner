@@ -6,6 +6,10 @@ const playerInspector = (() => {
   const TIERS = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
   const TREE_XP = [0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000]; // Heart of the Mountain, per tier.
   const DUNGEON_XP_AFTER_50 = 200_000_000; // Per level.
+  const SLAYERS = [
+    ['Revenant_Horror', 'zombie', 'ROTTEN_FLESH'], ['Tarantula_Broodfather', 'spider', 'STRING'], ['Sven_Packmaster', 'wolf', 'MUTTON'],
+    ['Voidgloom_Seraph', 'enderman', 'ENDER_PEARL'], ['Inferno_Demonlord', 'blaze', 'BLAZE_ROD'], ['Riftstalker_Bloodfiend', 'vampire', 'REDSTONE'],
+  ];
   const COLORS = {
     0: 'dark_gray', 1: 'blue', 2: 'dark_green', 3: 'dark_aqua', 4: 'dark_red', 5: 'dark_purple', 6: 'gold', 7: 'white',
     8: 'dark_gray', 9: 'blue', a: 'green', b: 'aqua', c: 'red', d: 'light_purple', e: 'yellow', f: 'white',
@@ -203,6 +207,34 @@ const playerInspector = (() => {
     if (book && !moreBooks.length) id = `${book[0].toUpperCase()};${book[1]}`;
     id = alias[id] || id;
     return [id, id.replace(':', '-'), item.id].find((name) => library[name]) || null;
+  }
+
+  // The planner's id for an item a player has, also for one the library does not know. Unlike a picture, a pet must have the exact rarity.
+  function stockId(item) {
+    if (!item.pet) return libraryId(item) || item.id;
+    const id = `${item.pet.type};${TIERS.indexOf(item.pet.tier)}`;
+    return alias[id] || id;
+  }
+
+  // Skills, Slayers and dungeons as the planner's level pages count them: { id, level, partial }.
+  function levels({ member }) {
+    const list = [];
+    const put = (id, xp, sums, cap) => {
+      const { level: number, max } = level(xp, sums, cap);
+      list.push({ id, level: number, partial: max ? 0 : Math.floor(xp - (number ? sums[number - 1] : 0)) });
+    };
+    if (member.experience) {
+      for (const id of Object.keys(skills)) {
+        const { level: number, max } = skillLevel(id, member);
+        const sums = skills[id].levels.map((step) => step.totalExpRequired);
+        list.push({ id, level: number, partial: max ? 0 : Math.floor((member.experience[`SKILL_${id}`] || 0) - (number ? sums[number - 1] : 0)) });
+      }
+    }
+    for (const [boss, id] of SLAYERS) if (member.slayers?.[id]) put(boss, member.slayers[id].xp || 0, bosses[boss][0]);
+    const { types, classes } = member.dungeons || {};
+    if (has(types?.catacombs?.experience)) put('Catacombs', types.catacombs.experience, dungeonSums, 50);
+    for (const [name, { experience = 0 }] of Object.entries(classes || {})) put(words(name), experience, dungeonSums, 50);
+    return list;
   }
 
   function petId({ type, tier }) {
@@ -417,15 +449,11 @@ const playerInspector = (() => {
   function slayersPanel() {
     const root = panel('Slayers');
     const { slayers } = shown.member;
-    const kinds = [
-      ['Revenant_Horror', 'zombie', 'ROTTEN_FLESH'], ['Tarantula_Broodfather', 'spider', 'STRING'], ['Sven_Packmaster', 'wolf', 'MUTTON'],
-      ['Voidgloom_Seraph', 'enderman', 'ENDER_PEARL'], ['Inferno_Demonlord', 'blaze', 'BLAZE_ROD'], ['Riftstalker_Bloodfiend', 'vampire', 'REDSTONE'],
-    ];
     if (!slayers || !Object.keys(slayers).length) {
       add(root, 'p', 'small', 'No Slayer data.');
       return root;
     }
-    for (const [boss, id, icon] of kinds) {
+    for (const [boss, id, icon] of SLAYERS) {
       const xp = slayers[id]?.xp || 0;
       const row = levelRow(words(boss), icon, level(xp, bosses[boss][0]), xp);
       const kills = bosses[boss][1].map((_, tier) => slayers[id]?.[`boss_kills_tier_${tier}`] || 0);
@@ -764,6 +792,8 @@ const playerInspector = (() => {
   };
 
   return {
+    // For js/profile-sync.js.
+    face, stockId, levels, explain: (code) => ERRORS[code] || ERRORS.unknown,
     // For js/history.js: the opened player, and how to go back to one.
     get: () => (wanted ? { ...wanted } : null),
     set: (player) => {

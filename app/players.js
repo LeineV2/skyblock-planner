@@ -239,6 +239,14 @@ async function readItem(item, list) {
     pet: pet && { type: pet.type, tier: pet.tier },
     runes: extra.runes,
     enchantments: extra.id === 'ENCHANTED_BOOK' ? extra.enchantments : undefined,
+    // What was applied to the item, for the checklists of the trails.
+    applied: {
+      recombobulated: extra.rarity_upgrades > 0,
+      enchantments: extra.enchantments,
+      parts: [extra.drill_part_engine, extra.drill_part_fuel_tank, extra.drill_part_upgrade_module].filter(Boolean).map((part) => part.toUpperCase()),
+      polarvoid: extra.polarvoid || 0,
+      coated: Boolean(extra.divan_powder_coating),
+    },
     value: await itemValue(item, list),
   };
 }
@@ -378,6 +386,15 @@ function hotmTrees(tree) {
     .sort((a, b) => a.slot - b.slot);
 }
 
+// The co-op's collections: the game adds up what every member collected.
+function sharedCollection(members) {
+  const sums = {};
+  for (const { collection } of Object.values(members)) {
+    for (const [id, amount] of Object.entries(collection || {})) sums[id] = (sums[id] || 0) + amount;
+  }
+  return sums;
+}
+
 async function findPlayer(name) {
   const uuid = /^[0-9a-f]{32}$/.test(name) ? name : null;
   if (!uuid && !/^\w{1,16}$/.test(name)) throw new PlayerError('not-found');
@@ -480,6 +497,10 @@ async function loadPlayer(name, profileId, refresh) {
         seaCreatures: member.player_stats.sea_creature_kills,
       },
       collection: member.collection,
+      sharedCollection: member.collection && sharedCollection(profile.members),
+      sacks: member.inventory?.sacks_counts,
+      attributes: member.attributes?.stacks,
+      perks: member.player_data?.perks,
     },
   };
 }

@@ -309,3 +309,19 @@ button.player-slot{border-color:color-mix(in srgb,currentColor 45%,transparent)}
 .hero>.notify-link{margin-top:14px}
 
 .player-hotm{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+
+/* Your player and the pinned recipes by priority */
+#mySync:not([hidden]){display:grid;gap:4px}#mySync>.small{padding:4px 10px}
+.my-player{display:flex;align-items:center;gap:8px;padding:4px 10px;min-width:0}.my-player strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.my-player select{max-width:120px;padding:6px}
+.my-player .search{min-width:0;flex:1;height:38px;margin:0;padding:0 10px;font-size:14px}.top .settings-menu .my-player button{width:auto;font-weight:650}
+.my-player .player-face{width:24px;height:24px;border-radius:4px;flex:none}
+.pin-hint{grid-column:1/-1;margin:0}
+.pin-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.pin-head .pin-state{flex:1;min-width:0;margin:0}.pin-card h3.v713-pin-title{cursor:pointer}
+.pin-place{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700}
+.pin-order{display:flex;gap:4px;flex:none}.pin-order button{width:28px;height:28px;padding:0}.pin-order button:disabled{opacity:.35;cursor:default}
+.pin-card[draggable=true]{cursor:grab}.pin-dragged{opacity:.5}.pin-over{outline:2px solid var(--accent);outline-offset:-2px}
+.pin-state{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--muted)}.pin-state .small{font-weight:400}.pin-ready,.pin-done,.owned-count{color:#79eb95}.pin-waiting{color:var(--gold)}
+#recipeStock{margin:8px 0 0}
+.pin-missing{margin:0 0 6px;padding:0;list-style:none;font-size:13px}.pin-missing li{padding:2px 0}.pin-missing li:not(.small)::before{content:'Missing ';color:var(--muted)}
+.pin-taken{color:var(--gold)}
+.item input:disabled,.v7-row input:disabled{cursor:default}
