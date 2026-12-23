@@ -12,6 +12,8 @@
     for (const { id } of Object.values(rarities)) petById.set(id.replace(/;\d$/, ''), pet);
   }
 
+  const petOrder = progression.sortBy(Object.keys(KAT_PETS), (pet) => [progression.libraryPlace.get(Object.values(KAT_PETS[pet].rarities)[0].id) ?? Infinity]);
+
   const add = (parent, tag, cls, text) => parent.appendChild(el(tag, cls, text));
   const keyword = (color, text) => el('span', color ? `kw kw-${color}` : '', text);
   const upgrades = (pet) => Object.entries(KAT_PETS[pet].rarities).filter(([, row]) => row.kat);
@@ -208,7 +210,7 @@
     const body = add(table, 'tbody');
     const fill = () => {
       const named = (pet) => pet.toLowerCase().includes(filter.text.trim().toLowerCase());
-      const pets = Object.keys(KAT_PETS).filter(matches).sort((a, b) => named(b) - named(a)); // Names before items.
+      const pets = petOrder.filter(matches).sort((a, b) => named(b) - named(a)); // Names before items.
       const allOpen = pets.length > 0 && pets.every((pet) => opened.has(pet));
       body.replaceChildren(...pets.flatMap(petRows));
       count.textContent = `${pets.length} ${pets.length === 1 ? 'pet' : 'pets'}`;
