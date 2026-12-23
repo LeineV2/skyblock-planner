@@ -26,11 +26,10 @@ const member = {
     ...['ASPECT_OF_THE_JERRY', 'MITHRIL_DRILL_2', 'BLAZE_BELT'].map((id) => item(id, { donated_museum: nbt.byte(1) }))) },
 };
 
-let server, url, museumDown, keyExpired;
+let server, url, museumDown, keyExpired, donated;
 
 test.beforeAll(async () => {
   const profiles = [{ profile_id: 'main', cute_name: 'Apple', selected: true, members: { [UUID]: member } }];
-  const donated = Object.fromEntries(['PUMPKIN_DICER_2', 'SUPERIOR_DRAGON', 'STARRED_SHADOW_FURY'].map((id) => [id, { donated_time: 1, items: container() }]));
   const routes = {
     'api.mojang.com': () => ({ id: UUID, name: 'Tester' }),
     'sessionserver.mojang.com': () => ({ id: UUID, name: 'Tester', properties: [] }),
@@ -38,7 +37,7 @@ test.beforeAll(async () => {
     'hypixel.odtheking.com': () => ({ success: true, profiles }),
     'api.hypixel.net': ({ pathname }) => {
       if (pathname.endsWith('/items')) return { success: true, items: [] };
-      if (pathname.endsWith('/museum')) return keyExpired ? 403 : museumDown ? 502 : { success: true, members: { [UUID]: { value: 1, items: donated, special: [] } } };
+      if (pathname.endsWith('/museum')) return keyExpired ? 403 : museumDown ? 502 : { success: true, members: { [UUID]: { value: 1, items: Object.fromEntries(donated.map((id) => [id, { donated_time: 1, borrowing: id === 'SUPERIOR_DRAGON', items: container() }])), special: [] } } };
       return { success: true };
     },
   };
@@ -52,7 +51,10 @@ test.beforeAll(async () => {
   url = `http://127.0.0.1:${server.address().port}/`;
 });
 test.afterAll(() => server.close());
-test.beforeEach(() => { museumDown = keyExpired = false; });
+test.beforeEach(() => {
+  museumDown = keyExpired = false;
+  donated = ['PUMPKIN_DICER_2', 'SUPERIOR_DRAGON', 'STARRED_SHADOW_FURY'];
+});
 
 async function open(userData) {
   const args = [`--user-data-dir=${userData}`];
@@ -145,11 +147,11 @@ test('the museum syncs with the player saved in the settings', async ({}, info) 
   await box(page, 'Aspect of the Jerry').uncheck();
   await expect(count).toHaveText('1 / 647 donated');
 
-  // With a key the real museum counts, and the marks don't matter any more.
+  // With a key the museum counts too. What was taken out of it is still registered.
   await panel.getByRole('button', { name: 'Add API key' }).click();
   await panel.getByLabel('Hypixel API key').fill(KEY);
   await panel.getByRole('button', { name: 'Save key' }).click();
-  await expect(panel).toContainText('Your donated items are ticked from Apple’s museum.');
+  await expect(panel).toContainText('3 donated items and sets are ticked from Apple’s museum. 2 more were found on items you took out again.');
   await expect(panel.getByRole('button', { name: 'Add API key' })).toBeHidden();
   await expect(panel.locator('.player-key')).toHaveCount(0);
   for (const name of ['Pumpkin Dicer Mk. II', 'Pumpkin Dicer Mk. I', 'Superior Dragon Armor', 'Shadow Fury']) {
@@ -157,18 +159,29 @@ test('the museum syncs with the player saved in the settings', async ({}, info) 
     await expect(box(page, name)).toBeDisabled();
   }
   await expect(box(page, 'Pumpkin Dicer Mk. III')).not.toBeChecked();
-  await expect(count).toHaveText('4 / 647 donated');
+  await expect(box(page, 'Mithril Drill SX-R226')).toBeChecked();
+  await expect(count).toHaveText('5 / 647 donated');
+  await box(page, 'Aspect of the Jerry').check();
+  await expect(count).toHaveText('6 / 647 donated');
+
+  // The first tier explains the mark on its upgrade, and an item that leaves the museum stays registered.
+  donated = ['MITHRIL_DRILL_1', 'PUMPKIN_DICER_2'];
+  await panel.getByRole('button', { name: 'Sync now' }).click();
+  await expect(panel).toContainText('4 donated items and sets are ticked');
+  await expect(row(page, 'Mithril Drill SX-R326')).not.toContainText('tick it if it was this one');
+  await expect(box(page, 'Superior Dragon Armor')).toBeChecked();
+  await expect(count).toHaveText('6 / 647 donated');
 
   // It stays when it can't be loaded for once, and an expired key is explained.
   museumDown = true;
   await panel.getByRole('button', { name: 'Sync now' }).click();
   await expect(panel).toContainText('could not be updated just now');
-  await expect(count).toHaveText('4 / 647 donated');
+  await expect(count).toHaveText('6 / 647 donated');
   keyExpired = true;
   await panel.getByRole('button', { name: 'Sync now' }).click();
   await expect(panel).toContainText('It may have expired');
   await expect(panel.getByRole('button', { name: 'Add API key' })).toBeVisible();
-  await expect(count).toHaveText('4 / 647 donated');
+  await expect(count).toHaveText('6 / 647 donated');
   expect(errors).toEqual([]);
   await app.close();
 });
