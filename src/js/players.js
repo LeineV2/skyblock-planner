@@ -216,7 +216,7 @@ const playerInspector = (() => {
     return alias[id] || id;
   }
 
-  // Skills, Slayers and dungeons as the planner's level pages count them: { id, level, partial }.
+  // Skills, Slayers and dungeons as the planner's level pages count them: { id, level, partial }, and the total XP of Catacombs, which goes on after the last level.
   function levels({ member }) {
     const list = [];
     const put = (id, xp, sums, cap) => {
@@ -232,7 +232,10 @@ const playerInspector = (() => {
     }
     for (const [boss, id] of SLAYERS) if (member.slayers?.[id]) put(boss, member.slayers[id].xp || 0, bosses[boss][0]);
     const { types, classes } = member.dungeons || {};
-    if (has(types?.catacombs?.experience)) put('Catacombs', types.catacombs.experience, dungeonSums, 50);
+    if (has(types?.catacombs?.experience)) {
+      put('Catacombs', types.catacombs.experience, dungeonSums, 50);
+      list.at(-1).total = Math.floor(types.catacombs.experience);
+    }
     for (const [name, { experience = 0 }] of Object.entries(classes || {})) put(words(name), experience, dungeonSums, 50);
     return list;
   }
