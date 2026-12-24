@@ -101,7 +101,7 @@ fn load(folder: &Folder, installed: &str, version: &str) -> Result<Pages, String
         return Ok(Pages::built_in());
     }
     let file = pack(folder, version);
-    let pages = Pages::open(fs::read(&file).map_err(|error| error.to_string())?.into());
+    let pages = Pages::open_file(&file);
     if pages.is_err() {
         let _ = fs::remove_file(file);
     }
@@ -146,7 +146,7 @@ pub fn start(folder: &Folder, installed: String) -> Updater {
     Updater { installed, status: Mutex::new(status), pages: Mutex::new(pages), running: Default::default() }
 }
 
-/// Everything but the version in use. Its pages are in memory, so nothing is locked.
+/// Everything but the version in use. Windows keeps a file that is still being read; the next start removes it.
 fn remove_others(folder: &Folder, keep: &str) {
     for file in fs::read_dir(folder.file("updates")).into_iter().flatten().flatten() {
         if file.path() != pack(folder, keep) {

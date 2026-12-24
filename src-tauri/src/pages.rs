@@ -1,7 +1,12 @@
 // Serves the planner's pages to its windows, from the pack inside the app or from a newer one that updater.rs downloaded.
 use crate::{import, players, updater::Updater};
 use bytes::Bytes;
-use std::io::{Cursor, Read};
+use memmap2::Mmap;
+use std::{
+    fs::File,
+    io::{Cursor, Read},
+    path::Path,
+};
 use tauri::{
     http::{header, Request, Response, StatusCode},
     AppHandle, Manager,
@@ -27,6 +32,14 @@ impl Pages {
         let pages = Self(ZipArchive::new(Cursor::new(data)).map_err(|error| error.to_string())?);
         pages.read("index.html").ok_or("There is no index.html")?;
         Ok(pages)
+    }
+
+    /// Reads the parts of the file that are needed when they are needed, so it doesn't take up memory as a whole.
+    pub fn open_file(file: &Path) -> Result<Self, String> {
+        let file = File::open(file).map_err(|error| error.to_string())?;
+        // Safety: only updater.rs touches these files, and it never changes one, it only adds and removes them.
+        let data = unsafe { Mmap::map(&file) }.map_err(|error| error.to_string())?;
+        Self::open(Bytes::from_owner(data))
     }
 
     fn read(&self, name: &str) -> Option<Vec<u8>> {

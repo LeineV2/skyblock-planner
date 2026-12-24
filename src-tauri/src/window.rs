@@ -11,10 +11,12 @@ const SETTINGS: &str = "window-settings.json";
 // A focused game can take the whole graphics card, and the timer overlay would then only be redrawn every few
 // seconds. Drawing on the processor keeps it going, and leaves the graphics card to the game. Windows also slows
 // down windows that are covered or not in use. Pop-ups play a sound without a click before it.
+// JavaScript that is optimized for size needs a fifth less memory for the whole app.
 // The first line is what Tauri sets by itself. All windows share one browser, so they need the same arguments.
 const BROWSER: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
     --disable-gpu --disable-renderer-backgrounding --disable-backgrounding-occluded-windows \
-    --disable-background-timer-throttling --autoplay-policy=no-user-gesture-required";
+    --disable-background-timer-throttling --autoplay-policy=no-user-gesture-required \
+    --js-flags=--optimize-for-size";
 
 /// What every window of the app has in common.
 pub fn builder<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
@@ -77,6 +79,26 @@ pub fn report(app: &AppHandle) {
         let _ = window.emit("window-maximized", window.is_maximized().unwrap_or(false));
     }
 }
+
+/// Lets WebView2 give memory back while the user is in another program, usually the game.
+#[cfg(windows)]
+pub fn save_memory(app: &AppHandle, on: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows::core::Interface;
+    let Some(window) = planner(app) else { return };
+    let _ = window.with_webview(move |webview| unsafe {
+        let level = if on { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+        let set = || webview.controller().CoreWebView2()?.cast::<ICoreWebView2_19>()?.SetMemoryUsageTargetLevel(level);
+        if let Err(error) = set() {
+            eprintln!("Memory level not changed: {error}");
+        }
+    });
+}
+
+#[cfg(not(windows))]
+pub fn save_memory(_: &AppHandle, _: bool) {}
 
 #[tauri::command]
 pub fn window_glass(app: AppHandle, window: WebviewWindow, on: bool) {

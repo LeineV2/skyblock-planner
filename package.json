@@ -2,7 +2,7 @@
   "name": "skyblock-planner",
   "productName": "SkyBlock Planner",
   "version": "9.0.0",
-  "native": 1,
+  "native": 2,
   "description": "A Hypixel SkyBlock progression and recipe planner for Windows 11",
   "author": "verplent",
   "license": "MIT",
