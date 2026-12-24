@@ -82,11 +82,12 @@ jobs:
           node scripts/make-update.js pages $env:VERSION dist
 
       - name: Temporary, measure the start
+        id: measure
         if: ${{ !cancelled() }}
         run: node test/measure-start.js
 
       - name: Test the installed app and its updates
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.measure.outcome == 'success' }}
         run: npx playwright test --trace off
 
       # update.json and the .pages file are what the app downloads.

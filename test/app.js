@@ -39,10 +39,20 @@ async function launch(userData, env = {}) {
     pid: child.pid,
     context: () => context,
     async firstWindow() {
-      const planner = (page) => page.url().endsWith('/index.html');
-      return context.pages().find(planner) || context.waitForEvent('page', planner);
+      // The window can be there before it has opened its page.
+      for (const end = Date.now() + 30_000; ;) {
+        const page = context.pages().find((one) => one.url().endsWith('/index.html'));
+        if (page) return page;
+        if (Date.now() > end) throw new Error(`The planner did not open: ${context.pages().map((one) => one.url()).join(', ') || 'no window'}`);
+        await new Promise((done) => setTimeout(done, 20));
+      }
     },
-    waitForEvent: (name) => (name === 'close' ? closed : context.waitForEvent('page')),
+    async waitForEvent(name) {
+      if (name === 'close') return closed;
+      const page = await context.waitForEvent('page');
+      await page.waitForURL((url) => url.href !== 'about:blank');
+      return page;
+    },
     async close() {
       const page = context.pages().find((one) => one.url().endsWith('/index.html'));
       page?.evaluate(() => window.plannerWindow.close()).catch(() => {});
