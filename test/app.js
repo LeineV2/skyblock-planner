@@ -16,12 +16,11 @@ const freePort = () => new Promise((done) => {
 
 async function launch(userData, env = {}) {
   const port = await freePort();
-  const child = spawn(EXE, [`--user-data-dir=${userData}`], {
+  const child = spawn(EXE, [`--user-data-dir=${userData}`, `--remote-debugging-port=${port}`], {
     env: {
       ...process.env,
       PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', // Nothing there: test this version, not a published one.
       ...env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
     },
     stdio: ['ignore', 'inherit', 'inherit'],
   });

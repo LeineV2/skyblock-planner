@@ -2,9 +2,7 @@ const { test, expect } = require('@playwright/test');
 const { launch, native } = require('./app.js');
 
 test('the search bar calculates, copies the result and still searches', async ({}, info) => {
-  const args = [`--user-data-dir=${info.outputPath('profile')}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const app = await launch(userData);
+  const app = await launch(info.outputPath('profile'));
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

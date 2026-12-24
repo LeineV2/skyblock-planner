@@ -1,6 +1,6 @@
 // The planner's own window. It can always be see-through, but only the Glass theme makes use of that:
 // the other themes draw their own background and keep the title bar of Windows.
-use crate::{pages, updater::Updater, Folder};
+use crate::{argument, pages, updater::Updater, Folder};
 use serde_json::json;
 use tauri::{webview::NewWindowResponse, AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
@@ -19,10 +19,13 @@ const BROWSER: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProte
 /// What every window of the app has in common.
 pub fn builder<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
     let opener = app.clone();
+    // For the tests, which look into the pages through this port. Telling WebView2 through the environment did not
+    // open it on GitHub.
+    let port = argument("--remote-debugging-port=").map(|port| format!(" --remote-debugging-port={port}"));
     WebviewWindowBuilder::new(app, label, pages::url(page))
         .use_https_scheme(true)
         .data_directory(app.state::<Folder>().file("webview"))
-        .additional_browser_args(BROWSER)
+        .additional_browser_args(&format!("{BROWSER}{}", port.unwrap_or_default()))
         .transparent(true)
         .visible(false) // Shown once the page is there.
         // Links open in the normal browser; the windows themselves only ever show the planner.

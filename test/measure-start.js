@@ -16,4 +16,8 @@ const { launch } = require('./app.js');
     await app.close();
   }
   console.log(`START first ${times[0]} median ${times.slice(1).sort((a, b) => a - b)[4]} all ${times.join(' ')}`);
-})();
+})().catch((error) => {
+  console.log(error);
+  console.log(execSync(`powershell -Command "Get-CimInstance Win32_Process | Where-Object Name -match 'SkyBlock|webview' | ForEach-Object CommandLine"`).toString());
+  process.exit(1);
+});
