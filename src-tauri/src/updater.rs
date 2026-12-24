@@ -1,5 +1,6 @@
-// Downloads new versions of the planner. An update is one data file with the pages, which the app loads instead of
-// its own. No installer and no new program runs, so Windows has nothing to block or ask about.
+// Downloads new versions of the planner. An update is usually one data file with the pages, which the app loads
+// instead of its own. No installer and no new program runs, so Windows has nothing to block or ask about.
+// Only a change of the app itself needs the installer, which then runs without any questions.
 use crate::{pages::Pages, players, window, Folder};
 use base64::Engine;
 use bytes::Bytes;
@@ -7,7 +8,7 @@ use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha512};
-use std::{cmp::Ordering, env, fs, path::PathBuf, sync::Mutex};
+use std::{cmp::Ordering, env, fs, path::PathBuf, process::Command, sync::Mutex};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -52,6 +53,13 @@ struct Latest {
     version: String,
     #[serde(default)]
     native: u64,
+    #[serde(flatten)]
+    pages: Package,
+    installer: Option<Package>,
+}
+
+#[derive(Clone, Deserialize)]
+struct Package {
     file: String,
     size: u64,
     sha512: String,
@@ -61,6 +69,8 @@ pub struct Updater {
     installed: String,
     status: Mutex<Status>,
     pages: Mutex<Pages>,
+    /// Set if the version that is ready changes the app itself.
+    installer: Mutex<Option<Package>>,
     running: tokio::sync::Mutex<()>,
 }
 
@@ -143,7 +153,7 @@ pub fn start(folder: &Folder, installed: String) -> Updater {
         progress: 0,
         back: false,
     };
-    Updater { installed, status: Mutex::new(status), pages: Mutex::new(pages), running: Default::default() }
+    Updater { installed, status: Mutex::new(status), pages: Mutex::new(pages), installer: Default::default(), running: Default::default() }
 }
 
 /// Everything but the version in use. Windows keeps a file that is still being read; the next start removes it.
@@ -181,18 +191,18 @@ async fn fetch(app: &AppHandle, file: &str) -> Result<reqwest::Response, String>
     answer.and_then(|answer| answer.error_for_status()).map_err(|error| error.to_string())
 }
 
-async fn download(app: &AppHandle, latest: &Latest) -> Result<Bytes, String> {
-    let mut parts = fetch(app, &latest.file).await?.bytes_stream();
-    let mut data = Vec::with_capacity(latest.size.min(100_000_000) as usize);
+async fn download(app: &AppHandle, package: &Package) -> Result<Bytes, String> {
+    let mut parts = fetch(app, &package.file).await?.bytes_stream();
+    let mut data = Vec::with_capacity(package.size.min(100_000_000) as usize);
     while let Some(part) = parts.next().await {
         data.extend_from_slice(&part.map_err(|error| error.to_string())?);
-        let progress = (data.len() as u64 * 100 / latest.size.max(1)).min(100);
+        let progress = (data.len() as u64 * 100 / package.size.max(1)).min(100);
         if progress != app.state::<Updater>().status().progress {
             set(app, |status| status.progress = progress);
         }
     }
     let hash = base64::engine::general_purpose::STANDARD.encode(Sha512::digest(&data));
-    if hash != latest.sha512 {
+    if hash != package.sha512 {
         return Err("The download is damaged".into());
     }
     Ok(data.into())
@@ -201,7 +211,8 @@ async fn download(app: &AppHandle, latest: &Latest) -> Result<Bytes, String> {
 async fn check(app: &AppHandle) -> Result<(), String> {
     set(app, |status| status.status = "checking");
     let latest: Latest = fetch(app, "update.json").await?.json().await.map_err(|error| error.to_string())?;
-    if parse(&latest.version).is_none() || latest.file.contains(['/', '\\']) {
+    let files = [Some(&latest.pages), latest.installer.as_ref()];
+    if parse(&latest.version).is_none() || files.iter().flatten().any(|package| package.file.contains(['/', '\\'])) {
         return Err("update.json is not valid".into());
     }
     let updater = app.state::<Updater>();
@@ -219,17 +230,27 @@ async fn check(app: &AppHandle) -> Result<(), String> {
         set(app, |status| status.status = "latest");
         return Ok(());
     }
+    // After going back, start() skips the newer version that is still there.
+    let settings = json!({ "back": if back { json!({ "from": current, "to": latest.version }) } else { Value::Null } });
     // A change of the app itself is part of the .exe, so that rare update does need the installer. So does
     // going back to before the installed version.
     if latest.native.to_string() != NATIVE || compare(&updater.installed, &latest.version).is_gt() {
-        set(app, |status| (status.status, status.version) = ("installer", Some(latest.version)));
+        // If it ran before and this is still the old version, something on this PC stops it. The user can then
+        // download it from the browser.
+        let tried = folder.read_json(SETTINGS).is_some_and(|settings| settings["tried"] == latest.version.as_str());
+        let installer = latest.installer.filter(|_| cfg!(windows) && !tried);
+        let ready = if installer.is_some() { "ready" } else { "installer" };
+        *updater.installer.lock().unwrap() = installer;
+        write_settings(app, settings);
+        set(app, |status| (status.status, status.version, status.back) = (ready, Some(latest.version), back));
         return Ok(());
     }
+    *updater.installer.lock().unwrap() = None;
     let file = pack(&folder, &latest.version);
     if latest.version != updater.installed && !file.exists() {
         let version = latest.version.clone();
         set(app, |status| (status.status, status.version, status.progress) = ("downloading", Some(version), 0));
-        let data = download(app, &latest).await?;
+        let data = download(app, &latest.pages).await?;
         Pages::open(data.clone())?;
         let save = || -> std::io::Result<()> {
             fs::create_dir_all(folder.file("updates"))?;
@@ -239,7 +260,7 @@ async fn check(app: &AppHandle) -> Result<(), String> {
         };
         save().map_err(|error| error.to_string())?;
     }
-    write_settings(app, json!({ "back": if back { json!({ "from": current, "to": latest.version }) } else { Value::Null } }));
+    write_settings(app, settings);
     set(app, |status| (status.status, status.version, status.back) = ("ready", Some(latest.version), back));
     Ok(())
 }
@@ -268,7 +289,28 @@ pub fn update_state(updater: State<Updater>) -> Status {
     updater.status()
 }
 
-/// One click takes the user all the way to the newest version. Only the pages change, so the window just loads them.
+/// Runs the installer, which waits for the app to close and then starts the new version.
+async fn run_installer(app: &AppHandle, package: &Package, version: &str) -> Result<(), String> {
+    set(app, |status| (status.status, status.progress) = ("downloading", 0));
+    let data = download(app, package).await?;
+    let folder = app.state::<Folder>().file("updates"); // The next start empties it.
+    let file = folder.join("setup.exe");
+    fs::create_dir_all(&folder).and_then(|_| fs::write(&file, &data)).map_err(|error| error.to_string())?;
+    write_settings(app, json!({ "tried": version }));
+    let mut installer = Command::new(file);
+    installer.args(["/S", "/UPDATE", "/R"]);
+    if env::args().len() > 1 {
+        installer.arg("/ARGS").args(env::args().skip(1)); // Start it again in the same way. Has to be the last one.
+    }
+    installer.spawn().map_err(|error| error.to_string())?;
+    // Closed like the user would do it, so that everything is saved.
+    if let Some(planner) = window::planner(app) {
+        let _ = planner.close();
+    }
+    Ok(())
+}
+
+/// One click takes the user all the way to the newest version. If only the pages change, the window just loads them.
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> Result<(), String> {
     if !enabled() {
@@ -284,6 +326,15 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
         return app.opener().open_url(page, None::<&str>).map_err(|error| error.to_string());
     }
     let (Some(version), "ready") = (status.version, status.status) else { return Ok(()) };
+    let installer = updater.installer.lock().unwrap().clone();
+    if let Some(package) = installer {
+        let _guard = updater.running.lock().await;
+        if let Err(error) = run_installer(&app, &package, &version).await {
+            eprintln!("The installer does not run: {error}");
+            set(&app, |status| status.status = "installer");
+        }
+        return Ok(());
+    }
     let folder = app.state::<Folder>();
     match load(&folder, &updater.installed, &version) {
         Ok(pages) => *updater.pages.lock().unwrap() = pages,

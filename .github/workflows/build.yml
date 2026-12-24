@@ -79,7 +79,7 @@ jobs:
       - name: Build update
         run: |
           Start-Process $env:PLANNER_EXE -ArgumentList '--export-pages=pages' -Wait
-          node scripts/make-update.js pages $env:VERSION dist
+          node scripts/make-update.js pages $env:VERSION dist "dist/SkyBlock-Planner-Setup-$env:VERSION.exe"
 
       - name: Test the installed app and its updates
         if: ${{ !cancelled() }}
