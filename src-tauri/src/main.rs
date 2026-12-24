@@ -93,6 +93,7 @@ fn main() {
             match (label.as_str(), event) {
                 // The other windows belong to the planner and would otherwise keep the app running.
                 (window::LABEL, WindowEvent::Destroyed) => app.exit(0),
+                (window::LABEL, WindowEvent::Focused(focused)) if std::env::var_os("MEASURE_LOW").is_some() => window::save_memory(app, !focused),
                 (window::LABEL, WindowEvent::Resized(_)) => window::report(app),
                 (timer::LABEL, WindowEvent::CloseRequested { .. }) => timer::save_position(app),
                 (timer::LABEL, WindowEvent::Destroyed) => timer::closed(app),

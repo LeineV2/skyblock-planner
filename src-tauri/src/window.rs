@@ -25,7 +25,7 @@ pub fn builder<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindow
     WebviewWindowBuilder::new(app, label, pages::url(page))
         .use_https_scheme(true)
         .data_directory(app.state::<Folder>().file("webview"))
-        .additional_browser_args(&format!("{BROWSER}{}", port.unwrap_or_default()))
+        .additional_browser_args(&format!("{}{}", std::env::var("MEASURE_ARGS").unwrap_or(BROWSER.into()), port.unwrap_or_default()))
         .transparent(true)
         .visible(false) // Shown once the page is there.
         // Links open in the normal browser; the windows themselves only ever show the planner.
@@ -77,6 +77,26 @@ pub fn report(app: &AppHandle) {
         let _ = window.emit("window-maximized", window.is_maximized().unwrap_or(false));
     }
 }
+
+/// Lets WebView2 give memory back while the user is in another program, usually the game.
+#[cfg(windows)]
+pub fn save_memory(app: &AppHandle, on: bool) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows::core::Interface;
+    let Some(window) = planner(app) else { return };
+    let _ = window.with_webview(move |webview| unsafe {
+        let level = if on { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+        let set = || webview.controller().CoreWebView2()?.cast::<ICoreWebView2_19>()?.SetMemoryUsageTargetLevel(level);
+        if let Err(error) = set() {
+            eprintln!("Memory level not changed: {error}");
+        }
+    });
+}
+
+#[cfg(not(windows))]
+pub fn save_memory(_: &AppHandle, _: bool) {}
 
 #[tauri::command]
 pub fn window_glass(app: AppHandle, window: WebviewWindow, on: bool) {
