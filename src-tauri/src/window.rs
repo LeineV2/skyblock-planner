@@ -11,10 +11,12 @@ const SETTINGS: &str = "window-settings.json";
 // A focused game can take the whole graphics card, and the timer overlay would then only be redrawn every few
 // seconds. Drawing on the processor keeps it going, and leaves the graphics card to the game. Windows also slows
 // down windows that are covered or not in use. Pop-ups play a sound without a click before it.
+// JavaScript that is optimized for size needs a fifth less memory for the whole app.
 // The first line is what Tauri sets by itself. All windows share one browser, so they need the same arguments.
 const BROWSER: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
     --disable-gpu --disable-renderer-backgrounding --disable-backgrounding-occluded-windows \
-    --disable-background-timer-throttling --autoplay-policy=no-user-gesture-required";
+    --disable-background-timer-throttling --autoplay-policy=no-user-gesture-required \
+    --js-flags=--optimize-for-size";
 
 /// What every window of the app has in common.
 pub fn builder<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
@@ -25,7 +27,7 @@ pub fn builder<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindow
     WebviewWindowBuilder::new(app, label, pages::url(page))
         .use_https_scheme(true)
         .data_directory(app.state::<Folder>().file("webview"))
-        .additional_browser_args(&format!("{}{}", std::env::var("MEASURE_ARGS").unwrap_or(BROWSER.into()), port.unwrap_or_default()))
+        .additional_browser_args(&format!("{BROWSER}{}", port.unwrap_or_default()))
         .transparent(true)
         .visible(false) // Shown once the page is there.
         // Links open in the normal browser; the windows themselves only ever show the planner.

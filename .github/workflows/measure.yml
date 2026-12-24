@@ -21,4 +21,10 @@ jobs:
       - run: npm ci
       - run: npm run dist -- --no-bundle
         shell: bash
-      - run: node test/measure-memory.js
+      - run: |
+          gh release download v9.0.88 --pattern *.exe --dir released
+          7z x (Resolve-Path released/*.exe) -oold -y | Out-Null
+          $env:OLD_EXE = (Get-ChildItem old -Recurse -Filter "SkyBlock Planner.exe").FullName
+          node test/measure-memory.js
+        env:
+          GH_TOKEN: ${{ github.token }}
