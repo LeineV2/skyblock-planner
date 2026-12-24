@@ -14,6 +14,18 @@ const freePort = () => new Promise((done) => {
   });
 });
 
+// Finds the pages of the app that listens on this port.
+async function connect(port, closed = () => false) {
+  for (const end = Date.now() + 30_000; ;) {
+    try {
+      return await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 });
+    } catch (error) {
+      if (Date.now() > end || closed()) throw error;
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+}
+
 async function launch(userData, env = {}) {
   const port = await freePort();
   const child = spawn(EXE, [`--user-data-dir=${userData}`, `--remote-debugging-port=${port}`], {
@@ -26,17 +38,12 @@ async function launch(userData, env = {}) {
   });
   const closed = new Promise((done) => child.once('exit', done));
 
-  let browser;
-  for (const end = Date.now() + 30_000; !browser;) {
-    browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 5000 }).catch((error) => {
-      if (Date.now() > end || child.exitCode !== null) throw error;
-    });
-    if (!browser) await new Promise((done) => setTimeout(done, 100));
-  }
+  const browser = await connect(port, () => child.exitCode !== null);
   const context = browser.contexts()[0];
 
   return {
     pid: child.pid,
+    port,
     context: () => context,
     async firstWindow() {
       // The window can be there before it has opened its page.
@@ -76,4 +83,4 @@ async function showForm({ focus }) {
   return form;
 }
 
-module.exports = { EXE, launch, native, showForm };
+module.exports = { EXE, connect, launch, native, showForm };

@@ -17,7 +17,7 @@ The app looks for a new version each time it starts and downloads it in the back
 
 To get changes before they are released, turn on **Update to Actions builds instead of releases** in the settings menu. The app then follows the newest build of this repository's own branches that passed its tests in [GitHub Actions](https://github.com/verplent/skyblock-planner/actions), which can contain unfinished work. Builds of pull requests from forks are never offered. Turn it off to go back to the latest release.
 
-A rare update changes the app itself and not only its pages. The button then says **Download …** and opens the download page, where you get the installer. On Linux, run `install-linux.sh` again.
+A rare update changes the app itself and not only its pages. The button then also runs the installer, and the planner closes and starts again by itself. If something on your PC stops the installer, the button says **Download …** afterwards and opens the download page. On Linux it always does that: run `install-linux.sh` again.
 
 **Coming from version 9.0?** Those versions ran on Electron. Install the latest release once by hand. It replaces the old app and takes over your progress, settings and API key at its first start. On Linux it takes over the progress and settings, and the API key has to be entered again.
 
@@ -126,7 +126,7 @@ npm test
 
 Every change that reaches `main` is built, tested on Windows and published as a new release, which installed apps then pick up. The last part of the version number goes up by itself. Change the first two parts in `package.json`.
 
-Installed apps only load new pages (`src`), without an installer. If you change `src-tauri` in a way that the pages depend on, or that users need, raise `native` in `package.json` by one. The apps then ask their users to run the new installer.
+Installed apps only load new pages (`src`), without an installer. If you change `src-tauri` in a way that the pages depend on, or that users need, raise `native` in `package.json` by one. The update button then runs the installer on Windows, and opens the download page on Linux.
 
 ## License
 

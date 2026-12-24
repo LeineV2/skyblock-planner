@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { EXE, launch } = require('./app.js');
+const { EXE, connect, launch } = require('./app.js');
 const makeUpdate = require('../scripts/make-update.js');
 
 const NEW = '99.0.0';
@@ -97,6 +97,36 @@ test('a version that cannot start is dropped, and a change of the app itself ask
   expect(await installed(page)).not.toBe('98.0.0');
   expect(fs.existsSync(broken)).toBe(false);
   await expect(button(page)).toHaveText(`Download ${NEW}`);
+});
+
+test('one click also installs a change of the app itself, and the planner comes back', async ({}, info) => {
+  test.skip(!process.env.PLANNER_EXE, 'Installs the app on this PC');
+  test.setTimeout(240_000);
+  const bundle = path.join(__dirname, '..', 'src-tauri', 'target', 'release', 'bundle', 'nsis');
+  const setup = path.join(bundle, fs.readdirSync(bundle).find((name) => name.endsWith('-setup.exe')));
+  fs.copyFileSync(setup, path.join(feeds[NEW], 'setup.exe'));
+  const { installer } = makeUpdate(path.join(feeds[NEW], `SkyBlock-Planner-Update-${NEW}.pages`), NEW, info.outputPath('made'), setup);
+  changes = { native: 999, installer: { ...installer, file: 'setup.exe' } };
+
+  const page = await start(info.outputPath('my profile'));
+  const pins = await page.evaluate(() => { state.pins = [Object.keys(D)[0]]; save(); return state.pins; });
+  const license = path.join(path.dirname(EXE), 'LICENSE');
+  fs.rmSync(license); // Only the installer brings it back.
+  await expect(button(page)).toHaveText(`Update to ${NEW}`, { timeout: 60_000 });
+  await button(page).click();
+  await app.waitForEvent('close');
+
+  await expect.poll(() => fs.existsSync(license), { timeout: 90_000 }).toBe(true);
+  const browser = await connect(app.port);
+  const planner = () => browser.contexts()[0].pages().find((one) => one.url().endsWith('/index.html'));
+  await expect.poll(() => Boolean(planner()), { timeout: 30_000 }).toBe(true);
+  await planner().waitForLoadState('load');
+  expect(await planner().evaluate(() => state.pins)).toEqual(pins);
+  // This is still the same version, as if the installer had been stopped. The button must not go in circles.
+  if ((await planner().evaluate(() => window.plannerUpdates.state())).version === NEW) await expect(button(planner())).toHaveText(`Download ${NEW}`);
+  const gone = new Promise((done) => browser.once('disconnected', done));
+  await planner().evaluate(() => window.plannerWindow.close()).catch(() => {});
+  await gone;
 });
 
 test('the setting switches to the newest Actions build, and back to the latest release', async ({}, info) => {
