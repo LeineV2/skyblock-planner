@@ -117,8 +117,9 @@ test('the screen behind a Glass window shows through it', async ({}, info) => {
   // Windows doesn't do these by itself for a see-through window.
   await page.locator('#windowMaximize').click();
   await expect(page.locator('#windowMaximize')).toHaveAttribute('title', 'Restore');
-  const { bounds, workArea } = native('window', title);
-  expect(bounds).toEqual(workArea);
+  // Windows puts the invisible frame of a maximized window off the screen, so what counts is the page.
+  const maximized = native('window', title);
+  expect(maximized.page).toEqual(maximized.workArea);
   await page.locator('#windowMaximize').click();
   await expect(page.locator('#windowMaximize')).toHaveAttribute('title', 'Maximize');
   expect(native('window', title).bounds[2]).toBe(900);

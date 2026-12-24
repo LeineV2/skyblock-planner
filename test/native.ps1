@@ -11,6 +11,8 @@ public static class Win {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(IntPtr kind, string title);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Rect leftTop);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
   [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr window, int index);
@@ -31,6 +33,10 @@ $result = switch ($command) {
     $window = Find $rest[0]
     $rect = New-Object Win+Rect
     [void][Win]::GetWindowRect($window, [ref]$rect)
+    $inside = New-Object Win+Rect
+    [void][Win]::GetClientRect($window, [ref]$inside)
+    $corner = New-Object Win+Rect
+    [void][Win]::ClientToScreen($window, [ref]$corner)
     $style = [Win]::GetWindowLong($window, -20)
     $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     @{
@@ -39,6 +45,7 @@ $result = switch ($command) {
       onTop = ($style -band 0x8) -ne 0
       focusable = ($style -band 0x08000000) -eq 0
       bounds = @($rect.Left, $rect.Top, ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top))
+      page = @($corner.Left, $corner.Top, $inside.Right, $inside.Bottom)
       workArea = @($area.X, $area.Y, $area.Width, $area.Height)
     }
   }
