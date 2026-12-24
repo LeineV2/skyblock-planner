@@ -82,12 +82,21 @@ jobs:
           node scripts/make-update.js pages $env:VERSION dist
 
       - name: Temporary, measure the start
-        id: measure
         if: ${{ !cancelled() }}
-        run: node test/measure-start.js
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download actions-build --pattern *9.0.80.exe --dir fixed
+          foreach ($name in 'published', 'fixed') {
+            7z x (Resolve-Path "$name/*.exe") "-o$env:RUNNER_TEMP/$name" -y | Out-Null
+            7z x (Resolve-Path "$env:RUNNER_TEMP/$name/*/app-64.7z") "-o$env:RUNNER_TEMP/$name/app" -y | Out-Null
+          }
+          $env:OLD_EXE = "$env:RUNNER_TEMP/published/app/SkyBlock Planner.exe"
+          $env:FIXED_EXE = "$env:RUNNER_TEMP/fixed/app/SkyBlock Planner.exe"
+          node test/measure-start.js
 
       - name: Test the installed app and its updates
-        if: ${{ !cancelled() && steps.measure.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         run: npx playwright test --trace off
 
       # update.json and the .pages file are what the app downloads.

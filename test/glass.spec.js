@@ -107,7 +107,7 @@ test('the screen behind a Glass window shows through it', async ({}, info) => {
   native('move', title, 40, 40, 900, 640);
 
   // How much of the green arrives in an empty spot of the page, from what is really on the screen.
-  const green = () => native('pixel', 340, 152)[1];
+  const green = () => native('pixel', 300, 112)[1];
   await setOpacity(page, 5);
   await expect.poll(green).toBeGreaterThan(170);
   await page.screenshot({ path: info.outputPath('page.png') });

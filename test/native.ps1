@@ -1,5 +1,6 @@
 # Prints one JSON value. native.ps1 clipboard | window <title> | move <title> x y width height | pixel x y | priorities <pid>
-$command, $rest = $args
+$command = $args[0]
+$rest = @($args | Select-Object -Skip 1)
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 Add-Type @'
