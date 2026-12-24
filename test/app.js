@@ -14,9 +14,9 @@ const freePort = () => new Promise((done) => {
   });
 });
 
-async function launch(userData, env = {}, exe = EXE) {
+async function launch(userData, env = {}) {
   const port = await freePort();
-  const child = spawn(exe, [`--user-data-dir=${userData}`, `--remote-debugging-port=${port}`], {
+  const child = spawn(EXE, [`--user-data-dir=${userData}`, `--remote-debugging-port=${port}`], {
     env: {
       ...process.env,
       PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', // Nothing there: test this version, not a published one.
