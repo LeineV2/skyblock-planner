@@ -101,7 +101,8 @@ Open **Notifications** in the settings menu to get a pop-up before an event star
 | Folder | What's in it |
 | --- | --- |
 | `src/index.html`, `src/css`, `src/js` | The planner's page, styles and code |
-| `src/data` | Recipes, items, mobs, guides and icons |
+| `src/data` | Recipes, items, mobs and guides |
+| `src/icons` | The item icons. The files in `src/data` name them. Keep new ones here too, because icons inside the data files make the app start slowly |
 | `server` | The optional server that loads players without a key on every PC. It is not part of the app |
 | `app` | The start of the app (`main.js`), its window (`window.js`), the player data (`players.js`), the timer overlay (`timer.js`), the event pop-ups (`notifications.js`) and the updater (`updater.js`, `boot.js`) |
 

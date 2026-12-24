@@ -1,4 +1,5 @@
 const { test, expect, _electron } = require('@playwright/test');
+const fs = require('node:fs');
 const path = require('node:path');
 
 // PLANNER_EXE runs the same tests against an installed copy.
@@ -122,6 +123,20 @@ test('item library has no placeholder icons and lists each item once', async ({}
   await page.locator('#v7query').fill('drill motor');
   const names = await page.locator('#v7matches .tile9 span').allTextContents();
   expect(names.filter((name) => name === 'Drill Motor')).toHaveLength(1);
+  expect(errors).toEqual([]);
+  await app.close();
+});
+
+test('the item icons are files of the app, and none is missing or left over', async ({}, info) => {
+  const { app, page, errors } = await open(info.outputPath('profile'));
+  const used = await page.evaluate(() => [...new Set([...dataIcons26, ...LIBRARY_ICONS.img, ...Object.values(icons26)])].filter((icon) => typeof icon === 'string'));
+  const files = fs.readdirSync(path.join(__dirname, '..', 'src', 'icons')).map((name) => `/icons/${name}`);
+  expect(used.sort()).toEqual(files.sort());
+
+  // From the app itself, which is packed when it is installed.
+  await page.evaluate(() => v7Detail('Drill Motor'));
+  const icon = page.locator('#v7View img[src^="/icons/"]').first();
+  await expect.poll(() => icon.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
   await app.close();
 });

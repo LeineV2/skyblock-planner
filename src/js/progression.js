@@ -7,7 +7,7 @@ const progression = (() => {
     const rank = RARITIES.indexOf(String(tier || '').toUpperCase().replaceAll(' ', '_'));
     return rank < 0 ? RARITIES.length : rank;
   };
-  const byName = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+  const byName = new Intl.Collator('en', { numeric: true }).compare; // Much faster than localeCompare.
   // Position in a list. What the list doesn't have comes last.
   const place = (list, value) => (list.includes(value) ? list.indexOf(value) : list.length);
   const compareKeys = (a, b) => {
