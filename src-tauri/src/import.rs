@@ -29,7 +29,9 @@ pub fn old_folder(test: bool) -> Option<PathBuf> {
     } else {
         env::var_os("XDG_CONFIG_HOME").map_or_else(|| Some(PathBuf::from(env::var_os("HOME")?).join(".config")), |dir| Some(dir.into()))?
     };
-    Some(base.join("skyblock-planner"))
+    // The Linux AppImage of the Electron version kept its data under the product name.
+    let names: &[&str] = if cfg!(windows) { &["skyblock-planner"] } else { &["skyblock-planner", "SkyBlock Planner"] };
+    names.iter().map(|name| base.join(name)).find(|folder| folder.is_dir()).or_else(|| Some(base.join(names[0])))
 }
 
 pub fn start(folder: &Folder, old: Option<PathBuf>) -> Import {

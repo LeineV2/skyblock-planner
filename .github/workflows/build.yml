@@ -115,5 +115,60 @@ jobs:
           gh release upload $tag dist/*.exe dist/*.pages --clobber
           gh release upload $tag dist/update.json --clobber
           gh release edit $tag --prerelease --notes "Version $VERSION, built from $SOURCE. Only for apps that have **Update to Actions builds instead of releases** turned on, and it can contain unfinished work. Everyone else should use the [latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)."
-          gh release view $tag --json assets --jq '.assets[].name' | tr -d '\r' | { grep -v -e "-$VERSION\." -e '^update.json$' || true; } |
+          gh release view $tag --json assets --jq '.assets[].name' | tr -d '\r' | { grep -v -e "-$VERSION\." -e '^update.json$' -e '^SkyBlock-Planner-x86_64.AppImage$' -e '^install-linux.sh$' || true; } |
             while read -r old; do gh release delete-asset $tag "$old" --yes; done
+
+  # The Linux app, as an AppImage, and install-linux.sh, which downloads it and adds it to the app launcher.
+  # The AppImage has the same name in every release, so the script can always download the latest one.
+  # After the Windows job, which creates the release and checks the pages that both apps load.
+  linux:
+    needs: windows
+    runs-on: ubuntu-22.04 # The oldest that Tauri supports, so the AppImage runs on as many systems as possible.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - name: Install what Tauri builds on
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+
+      - name: Set version
+        run: |
+          base=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
+          echo "VERSION=$base.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "{\"version\":\"$base.$GITHUB_RUN_NUMBER\"}" > version.json
+
+      - name: Build AppImage
+        run: |
+          npm run dist -- --config version.json --bundles appimage
+          mkdir dist
+          cp src-tauri/target/release/bundle/appimage/*.AppImage dist/SkyBlock-Planner-x86_64.AppImage
+          cp scripts/install-linux.sh dist/
+
+      - name: Test the Rust code
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
+
+      - name: Add to the release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$VERSION" dist/*
+
+      - name: Add to the Actions build
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only next to the Windows files of the same build.
+          current=$(gh release view actions-build --json assets --jq '.assets[].name' | sed -n 's/^SkyBlock-Planner-Update-.*\.\([0-9]*\)\.pages$/\1/p' | sort -n | tail -1)
+          if [ "${current:-0}" != "$GITHUB_RUN_NUMBER" ]; then echo "Build $current is in the pre-release"; exit 0; fi
+          gh release upload actions-build dist/* --clobber

@@ -7,6 +7,8 @@ A Hypixel SkyBlock planner for Windows 11: recipes, skills, Slayers, dungeons, H
 1. Download `SkyBlock-Planner-Setup-….exe` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest).
 2. Run it. The installer isn't code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
+**On Linux (x86_64):** download `install-linux.sh` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest) and run `sh install-linux.sh`. It puts the app in `~/Applications` and adds it to your app launcher. Run it again whenever the app asks for a new download. `sh install-linux.sh --uninstall` removes the app and keeps your progress. The AppImage itself is in the release too, as `SkyBlock-Planner-x86_64.AppImage`. AppImages need FUSE (the `fuse2` or `libfuse2` package).
+
 **Coming from the HTML version?** Click **Export backup** there, then **Import backup** in the settings menu at the top right of the app.
 
 ## Updates
@@ -15,9 +17,9 @@ The app looks for a new version each time it starts and downloads it in the back
 
 To get changes before they are released, turn on **Update to Actions builds instead of releases** in the settings menu. The app then follows the newest build of this repository's own branches that passed its tests in [GitHub Actions](https://github.com/verplent/skyblock-planner/actions), which can contain unfinished work. Builds of pull requests from forks are never offered. Turn it off to go back to the latest release.
 
-A rare update changes the app itself and not only its pages. The button then says **Download …** and opens the download page, where you get the installer.
+A rare update changes the app itself and not only its pages. The button then says **Download …** and opens the download page, where you get the installer. On Linux, run `install-linux.sh` again.
 
-**Coming from version 9.0?** Those versions ran on Electron. Install the latest release once by hand. It replaces the old app and takes over your progress, settings and API key at its first start.
+**Coming from version 9.0?** Those versions ran on Electron. Install the latest release once by hand. It replaces the old app and takes over your progress, settings and API key at its first start. On Linux it takes over the progress and settings, and the API key has to be entered again.
 
 ## Themes
 
