@@ -2,3 +2,4 @@
 *.png binary
 *.gif binary
 src/data/*.js -diff
+*.cmd text eol=crlf

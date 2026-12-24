@@ -25,6 +25,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          cache-on-failure: true
       - run: npm ci
 
       # Every build gets a higher version than the last: major.minor from package.json plus the run number.
@@ -42,10 +43,25 @@ jobs:
           mkdir dist
           cp src-tauri/target/release/bundle/nsis/*-setup.exe "dist/SkyBlock-Planner-Setup-$VERSION.exe"
 
+      # To try a build without installing it. It keeps its data in its own folder, and only copies the progress of
+      # the installed app. This is here even if a test fails later.
+      - name: Pack a copy to try out
+        shell: bash
+        run: |
+          mkdir try
+          cp "src-tauri/target/release/SkyBlock Planner.exe" try/
+          cp scripts/try.cmd "try/Start test.cmd"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkyBlock-Planner-Test-${{ env.VERSION }}
+          path: try
+
       - name: Test the Rust code
+        if: ${{ !cancelled() }}
         run: cargo test --release --manifest-path src-tauri/Cargo.toml
 
       - name: Install over the published version
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -66,9 +82,11 @@ jobs:
           node scripts/make-update.js pages $env:VERSION dist
 
       - name: Temporary, measure the start
+        if: ${{ !cancelled() }}
         run: node test/measure-start.js
 
       - name: Test the installed app and its updates
+        if: ${{ !cancelled() }}
         run: npx playwright test --trace off
 
       # update.json and the .pages file are what the app downloads.
