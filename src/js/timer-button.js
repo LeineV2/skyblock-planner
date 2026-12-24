@@ -1,4 +1,4 @@
-// The button that opens and closes the timer overlay. app/timer.js owns that window.
+// The button that opens and closes the timer overlay. src-tauri/src/timer.rs owns that window.
 (() => {
   const timer = window.plannerTimer;
   if (!timer) return; // Opened in a normal browser.

@@ -1,13 +1,8 @@
-const { test, expect, _electron } = require('@playwright/test');
-const path = require('node:path');
+const { test, expect } = require('@playwright/test');
+const { launch } = require('./app.js');
 
 async function open(userData) {
-  const args = [`--user-data-dir=${userData}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' };
-  const app = process.env.PLANNER_EXE
-    ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
+  const app = await launch(userData);
   const page = await app.firstWindow();
   await page.waitForLoadState('load');
   return { app, page };
@@ -40,9 +35,13 @@ test('the enchant glint stays inside its crafting slot', async ({}, info) => {
   const shot = async (time, hideSlots) => { await at(time, hideSlots); return page.screenshot(); };
 
   expect((await shot(0, false)).equals(await shot(1400, false))).toBe(false); // the glint does move
-  const before = await shot(0, true);
   for (const time of [500, 900, 1400, 1900, 2300]) {
-    expect((await shot(time, true)).equals(before), `glint outside its slot at ${time} ms`).toBe(true);
+    // Something else on the page can change between two pictures, such as an icon that has just loaded. The animation
+    // is paused, so a glint outside its slot differs from the start every time.
+    await expect(async () => {
+      const before = await shot(0, true);
+      expect((await shot(time, true)).equals(before), `glint outside its slot at ${time} ms`).toBe(true);
+    }).toPass({ timeout: 10_000 });
   }
   await app.close();
 });

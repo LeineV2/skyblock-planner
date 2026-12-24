@@ -1,5 +1,7 @@
 node_modules/
-dist/
 test-results/
 playwright-report/
-dist-old/
+src-tauri/target/
+src-tauri/gen/
+# Made by `npm run bundle`
+src/js/players-worker.js

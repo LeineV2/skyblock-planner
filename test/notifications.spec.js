@@ -1,13 +1,8 @@
-const { test, expect, _electron } = require('@playwright/test');
-const path = require('node:path');
+const { test, expect } = require('@playwright/test');
+const { launch, native } = require('./app.js');
 
 async function open(userData) {
-  const args = [`--user-data-dir=${userData}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' };
-  const app = process.env.PLANNER_EXE
-    ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
+  const app = await launch(userData);
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -50,12 +45,15 @@ test('every event has its own switch, and they are remembered', async ({}, info)
 
 test('only a switched-on event pops up, once, on top of the game', async ({}, info) => {
   const { app, page, errors } = await open(info.outputPath('profile'));
-  const asked = await app.evaluateHandle(({ ipcMain }) => {
-    const calls = [];
-    ipcMain.on('notifications-show', (event, notes) => calls.push(notes));
-    return calls;
+  await page.evaluate(() => {
+    const { show } = plannerNotifications;
+    window.shown = [];
+    plannerNotifications.show = (notes, sound) => {
+      window.shown.push(notes);
+      return show(notes, sound);
+    };
   });
-  const calls = () => asked.jsonValue();
+  const calls = () => page.evaluate(() => window.shown);
   await page.clock.setFixedTime(contest - 4 * minute);
   await openSettings(page);
   await page.evaluate(() => {
@@ -71,8 +69,7 @@ test('only a switched-on event pops up, once, on top of the game', async ({}, in
   await expect(popup.locator('.note')).toHaveCount(1);
   await expect(popup.locator('.note strong')).toHaveText('Jacob’s Farming Contest');
   await expect(popup.locator('.note span')).toContainText('In 4 min · ');
-  const overlay = await app.browserWindow(popup);
-  expect(await overlay.evaluate((window) => [window.isAlwaysOnTop(), window.isFocusable()])).toEqual([true, false]);
+  await expect.poll(() => native('window', 'SkyBlock Planner Notifications')).toMatchObject({ visible: true, onTop: true, focusable: false });
 
   // It goes away by itself and does not come back for the same contest.
   await closed;
@@ -92,7 +89,7 @@ test('only a switched-on event pops up, once, on top of the game', async ({}, in
   // An open pop-up doesn't keep the app running.
   await page.getByText('Show a test notification').click();
   const quit = app.waitForEvent('close');
-  await (await app.browserWindow(page)).evaluate((window) => window.close());
+  await page.evaluate(() => plannerWindow.close()).catch(() => {});
   await quit;
 });
 

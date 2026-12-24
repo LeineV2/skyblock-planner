@@ -1,4 +1,4 @@
-// The update button. app/updater.js does the work and reports its state here.
+// The update button. src-tauri/src/updater.rs does the work and reports its state here.
 (() => {
   const updates = window.plannerUpdates;
   if (!updates) return; // Opened in a normal browser.

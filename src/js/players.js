@@ -1,4 +1,4 @@
-// The player inspector: a player's stats, networth and items by name. app/players.js loads the data.
+// The player inspector: a player's stats, networth and items by name. players-worker/index.js loads the data.
 const playerInspector = (() => {
   const { items: library, alias, skills, bosses, cata } = window.GUIDES_DB;
   const api = window.plannerPlayers;
@@ -46,7 +46,7 @@ const playerInspector = (() => {
 
   // ---- What is open ----
 
-  let hasKey = null; // null until app/players.js answered.
+  let hasKey = null; // null until the app answered.
   let needsKey = false; // Without the planner's own server, nothing loads until there is a key.
   let keyOpen = false;
   let wanted = null; // { name, profile } of the opened player

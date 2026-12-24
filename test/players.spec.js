@@ -1,8 +1,9 @@
-const { test, expect, _electron } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 const http = require('node:http');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const nbt = require('prismarine-nbt');
+const { launch } = require('./app.js');
 
 const KEY = '01234567-89ab-cdef-0123-456789abcdef';
 const UUID = 'a'.repeat(32);
@@ -130,12 +131,8 @@ test.beforeEach(() => {
 });
 
 async function open(userData, playerServer = '') {
-  const args = [`--user-data-dir=${userData}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/', PLANNER_PLAYERS_URL: url, PLANNER_PLAYER_SERVER: playerServer, PLANNER_PROXY_WAIT: '50' };
-  const app = process.env.PLANNER_EXE
-    ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
+  const env = { PLANNER_PLAYERS_URL: url, PLANNER_PLAYER_SERVER: playerServer, PLANNER_PROXY_WAIT: '50' };
+  const app = await launch(userData, env);
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

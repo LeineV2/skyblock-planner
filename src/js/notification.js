@@ -1,4 +1,4 @@
-// Draws the event pop-ups in their own window. app/notifications.js owns that window.
+// Draws the event pop-ups in their own window. src-tauri/src/notifications.rs owns that window.
 (() => {
   const box = document.getElementById('notes');
   let newest = 0; // The last one that was drawn, so each sound plays once.

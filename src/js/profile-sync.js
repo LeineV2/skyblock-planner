@@ -1,5 +1,5 @@
 // The player saved in the settings: loads their SkyBlock profile and fills in the planner's progress.
-// js/priority.js uses the items for the pinned recipes, app/players.js loads the data.
+// js/priority.js uses the items for the pinned recipes, players-worker/index.js loads the data.
 const profileSync = (() => {
   const { items: library, alias, cols, shards, skills, bosses } = window.GUIDES_DB;
   const api = window.plannerPlayers;

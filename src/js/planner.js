@@ -29,7 +29,7 @@ function onePet26(names){
  })
 }
 function itemIcon(n){
-  const img=document.createElement('img');img.className='item-icon';img.dataset.itemName=n;img.width=20;img.height=20;img.alt='';img.setAttribute('aria-hidden','true');
+  const img=document.createElement('img');img.className='item-icon';img.loading='lazy';img.dataset.itemName=n;img.width=20;img.height=20;img.alt='';img.setAttribute('aria-hidden','true');
   if(searchIcon26(img,n))return img;let petKey=petIconName26(n);if(petKey){img.src=petImages26[petKey];img.title=n;img.dataset.pet=petKey;return img}if(n==='Mining Accessories'){img.src=v718UploadedIcons.accessories;img.title=n;return img;}if(n==='Mining Hunting'){img.src=v718UploadedIcons.hunting;img.title=n;return img;}
   if(/ Shard$/i.test(n)||v721ShardAttributes.has(n)){img.src=v721ShardImage;img.title=n;img.classList.add('v721-shard-icon');return img;}
   if(typeof local26!=='undefined'&&local26.has(n)){img.src=icons26[n];img.title=n;return img}const alias=typeof v7Meta!=='undefined'?v7Meta.get(n)?.wiki:null;const iconName=D[n]?.pet?D[n].pet+' Pet':(alias&&ITEM_ICONS[alias]?alias:n);const fallback=ITEM_ICONS[n]||ITEM_ICONS[iconName]||fallbackIconV5(iconName);img.src=fallback;img.title=n+' (offline illustration)';
@@ -108,7 +108,8 @@ function hSwitch(i){if(!Number.isInteger(i)||i<0||i>=5||i===state.hotmActive)ret
 function hRenderLoadouts(){let bar=$('hotmLoadouts');bar.replaceChildren();state.hotmLoadouts.forEach((slot,i)=>{let count=Object.keys(slot.levels).length,b=btn('',()=>hSwitch(i),'hotm-loadout');b.type='button';b.setAttribute('aria-pressed',String(i===state.hotmActive));b.setAttribute('aria-label','Loadout '+(i+1)+', '+count+' of '+HTOK+' tokens used');b.append(el('strong','',String(i+1)),el('small','',count?count+'/'+HTOK+' tokens':'Empty'));bar.append(b)});$('hotmLoadoutInfo').textContent='Loadout '+(state.hotmActive+1)+' of 5 · Independent perks, powder totals and autosave.'+(hSlot().source?' '+hSlot().source:'');}
 hInitLoadouts();
 function hcost(n,l){let s=0;for(let k=2;k<=l;k++)s+=Math.floor((k+(n.name==='Mining Master'?7:1))**n.exp);return n.exp?s:0;}
-function hneighbors(n){return HOTM.filter(v=>Math.abs(v.t-n.t)+Math.abs(v.x-n.x)===1)}
+const HNEIGHBORS=new Map(HOTM.map(n=>[n,HOTM.filter(v=>Math.abs(v.t-n.t)+Math.abs(v.x-n.x)===1)]));
+function hneighbors(n){return HNEIGHBORS.get(n)}
 function hreachable(h){let seen=new Set(),q=[];if(h[HROOT]){seen.add(HROOT);q.push(HMAP[HROOT])}while(q.length){let n=q.shift();for(const v of hneighbors(n)){if(!seen.has(v.name)&&(h[v.name]||v.name===HCORE)){seen.add(v.name);q.push(v)}}}return seen;}
 function hpath(name,h){let q=[[HMAP[name]]],seen=new Set([name]),connected=hreachable(h);while(q.length){let p=q.shift(),n=p[p.length-1];if(connected.has(n.name)||n.name===HROOT)return p.filter(v=>!h[v.name]&&v.name!==HCORE);for(const v of hneighbors(n))if(!seen.has(v.name)){seen.add(v.name);q.push([...p,v])}}return null;}
 function hUnlock(name){let h=hlevels();if(name===HCORE||h[name])return true;let p=hpath(name,h);if(!p){$('hotmMessage').textContent='No connecting path found.';return false}if(Object.keys(h).length+p.length>HTOK){$('hotmMessage').textContent='Not enough tokens. This path needs '+p.length+' additional token(s).';return false}for(const n of p)h[n.name]=1;$('hotmMessage').textContent=p.length>1?'Unlocked path: '+p.slice().reverse().map(n=>n.name).join(' → '):'';return true;}
@@ -180,7 +181,7 @@ for(const [n,[type,desc,values,costs]] of Object.entries(ess26)){
  let name=type+' Essence';tierIcons26.set(n,name);
  costs.forEach((v,i)=>{let label=n+' '+(i+1);tierIcons26.set(label,name);tierNums26.set(label,i+1)})
 }
-const libraryIcon=(map,key)=>Object.hasOwn(map,key)?'data:image/png;base64,'+LIBRARY_ICONS.img[map[key]]:null;
+const libraryIcon=(map,key)=>Object.hasOwn(map,key)?LIBRARY_ICONS.img[map[key]]:null;
 function source26(n){
  if(n==='Dwarven Training (Attribute)')return v721ShardImage;
  let k=tierIcons26.get(n)||n;
@@ -486,7 +487,8 @@ function v710Build(p){
  let best=null,bestScore=-Infinity;
  for(let i=0;i<130;i++){let h=build([p.ability,...(i?shuffle(primary):primary),...(i>80?shuffle(extra):extra)]);let z=score(h);if(h[p.ability]&&z>bestScore){best=h;bestScore=z;}}
  let h=best,skipped=primary.filter(n=>h[n]!==HMAP[n].max),goals=new Set([HROOT,p.ability,...primary.filter(n=>h[n])]);for(const n of extra)if(h[n])h[n]=1;let total=[0,0,0];for(let [n,l] of Object.entries(h))total[HMAP[n].p]+=hcost(HMAP[n],l);let connected=hreachable(h);if(Object.keys(h).length>HTOK||Object.keys(h).some(n=>!connected.has(n))||!h[p.ability]||Object.entries(h).some(([n,l])=>l<1||l>HMAP[n].max))throw Error('Invalid preset '+p.id);return {h,goals,skipped,total};}
-const V710_BUILDS=Object.fromEntries(V710_PRESETS.map(p=>[p.id,v710Build(p)]));
+// Working out the presets takes a while, so it happens one by one after the start, or once the HOTM Calculator needs them.
+const V710_BUILDS={};for(const p of V710_PRESETS){let build;Object.defineProperty(V710_BUILDS,p.id,{get:()=>build??=v710Build(p)});(window.requestIdleCallback||setTimeout)(()=>V710_BUILDS[p.id])}
 const v710Equal=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.entries(a).every(([k,v])=>b[k]===v);
 const v710Matched=()=>V710_PRESETS.find(p=>v710Equal(hlevels(),V710_BUILDS[p.id].h));
 let v710Choices={};
@@ -658,7 +660,7 @@ function pin26(n){
  b.refresh=()=>{let on=pinned26(n);b.setAttribute('aria-pressed',String(on));b.title=(on?'Unpin ':'Pin ')+n;b.setAttribute('aria-label',b.title);b.innerHTML='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="'+(on?'currentColor':'none')+'"><path d="M14 3l7 7-3 1-4 4v4l-9-9h4l4-4zM10 14l-7 7"/></svg>'};b.refresh();return b
 }
 function art26(n){
- let a=el('span','art26'),im=el('img'),t=icons26[n],u=typeof t==='string'?t:ITEM_ICONS[n];im.alt=n;a.title=n;
+ let a=el('span','art26'),im=el('img'),t=icons26[n],u=typeof t==='string'?t:ITEM_ICONS[n];im.loading='lazy';im.alt=n;a.title=n;
  function set(url){im.src=url;a.style.setProperty('--art','url("'+url+'")')}
  if(glow26.has(n)||/^Enchanted /.test(n))a.classList.add('spark26');
  im.onerror=()=>{im.onerror=null;if(u)set(u);else{a.classList.remove('spark26');a.textContent=n.split(' ').map(x=>x[0]).join('').slice(0,3);a.title=n+' · texture unavailable'}};

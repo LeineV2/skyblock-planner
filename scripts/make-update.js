@@ -1,22 +1,24 @@
-// Turns a built app.asar into the two files that app/updater.js downloads.
-// Usage: node scripts/make-update.js <app.asar> <version> <output folder>
+// Turns the pages of a built app into the two files that src-tauri/src/updater.rs downloads.
+// Usage: node scripts/make-update.js <pages file> <version> <output folder>
+// "SkyBlock Planner.exe" --export-pages=<pages file> writes the pages file.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const zlib = require('node:zlib');
+const { native } = require('../package.json');
 
-function makeUpdate(asar, version, out) {
-  const packed = zlib.gzipSync(fs.readFileSync(asar));
-  const file = `SkyBlock-Planner-Update-${version}.asar.gz`;
+function makeUpdate(pages, version, out) {
+  const data = fs.readFileSync(pages);
+  const file = `SkyBlock-Planner-Update-${version}.pages`;
   const update = {
     version,
-    electron: require('electron/package.json').version.split('.')[0],
+    native,
+    electron: 'none', // Versions up to 9.0 ran on Electron. This makes them ask for the installer.
     file,
-    size: packed.length,
-    sha512: crypto.createHash('sha512').update(packed).digest('base64'),
+    size: data.length,
+    sha512: crypto.createHash('sha512').update(data).digest('base64'),
   };
   fs.mkdirSync(out, { recursive: true });
-  fs.writeFileSync(path.join(out, file), packed);
+  fs.writeFileSync(path.join(out, file), data);
   fs.writeFileSync(path.join(out, 'update.json'), JSON.stringify(update, null, 2));
   return update;
 }

@@ -2,46 +2,26 @@
   "name": "skyblock-planner",
   "productName": "SkyBlock Planner",
   "version": "9.0.0",
+  "native": 1,
   "description": "A Hypixel SkyBlock progression and recipe planner for Windows 11",
   "author": "verplent",
   "license": "MIT",
   "private": true,
   "repository": "github:verplent/skyblock-planner",
-  "main": "app/boot.js",
   "scripts": {
-    "start": "electron .",
+    "bundle": "node scripts/bundle.js",
+    "start": "tauri dev",
     "test": "playwright test",
-    "dist": "electron-builder --win nsis --x64 --publish never"
-  },
-  "build": {
-    "appId": "io.github.verplent.skyblockplanner",
-    "files": [
-      "app",
-      "src",
-      "LICENSE",
-      "licenses"
-    ],
-    "publish": {
-      "provider": "github",
-      "owner": "verplent",
-      "repo": "skyblock-planner"
-    },
-    "win": {
-      "target": "nsis",
-      "icon": "build/icon.png"
-    },
-    "nsis": {
-      "artifactName": "SkyBlock-Planner-Setup-${version}.${ext}"
-    }
+    "dist": "tauri build"
   },
   "devDependencies": {
-    "@electron/asar": "^3.4.1",
     "@playwright/test": "^1.66.1",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
-    "prismarine-nbt": "^2.8.0"
-  },
-  "dependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "events": "^3.3.0",
+    "path-browserify": "^1.0.1",
+    "prismarine-nbt": "^2.8.0",
     "skyhelper-networth": "2.13.0"
   }
 }
