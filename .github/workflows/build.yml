@@ -49,6 +49,7 @@ jobs:
           foreach ($installer in (Resolve-Path published/*.exe), (Resolve-Path dist/*.exe)) {
             Start-Process $installer -ArgumentList '/S' -Wait
             Write-Host "Installed $((Get-Item $exe).VersionInfo.ProductVersion)"
+            node scripts/measure-start.js $exe (Get-Item $exe).VersionInfo.ProductVersion
           }
           if ((Get-Item $exe).VersionInfo.ProductVersion -notlike "$env:VERSION*") { throw "$env:VERSION was not installed" }
           "PLANNER_EXE=$exe" >> $env:GITHUB_ENV
