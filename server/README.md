@@ -9,7 +9,7 @@ Loads SkyBlock players for the **Player inspector**, so that people who use the 
 3. Set **Root Directory** to `server`.
 4. Under **Environment Variables**, add `HYPIXEL_KEY` with your key from [developer.hypixel.net](https://developer.hypixel.net/). A key from “Create API Key” stops after 3 days, so use a “Personal API Key” for good.
 5. Click **Deploy**, then open the address you get. It says whether the server works.
-6. Put that address into `SERVER` in [`app/players.js`](../app/players.js).
+6. Put that address into `SERVER` in [`src-tauri/src/players.rs`](../src-tauri/src/players.rs).
 
 After you change `HYPIXEL_KEY`, redeploy the project. Changes to this folder on `main` are deployed by themselves.
 

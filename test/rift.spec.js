@@ -1,13 +1,8 @@
-const { test, expect, _electron } = require('@playwright/test');
-const path = require('node:path');
+const { test, expect } = require('@playwright/test');
+const { launch } = require('./app.js');
 
 async function open(info) {
-  const args = [`--user-data-dir=${info.outputPath('profile')}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' };
-  const app = await (process.env.PLANNER_EXE
-    ? _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : _electron.launch({ args: [path.join(__dirname, '..'), ...args], env }));
+  const app = await launch(info.outputPath('profile'));
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

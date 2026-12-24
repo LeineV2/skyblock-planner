@@ -1,13 +1,10 @@
-const { test, expect, _electron } = require('@playwright/test');
-const path = require('node:path');
+const { test, expect } = require('@playwright/test');
+const { launch, native, showForm } = require('./app.js');
+
+const TITLE = 'SkyBlock Planner Timer';
 
 async function open(userData) {
-  const args = [`--user-data-dir=${userData}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' };
-  const app = process.env.PLANNER_EXE
-    ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
+  const app = await launch(userData);
   const page = await app.firstWindow();
   await page.waitForLoadState('load');
   // An event pop-up would be another new window.
@@ -71,12 +68,8 @@ test('scrolling changes the time, before and while the timer runs', async ({}, i
 test('the overlay stays on top, rings at zero and closes with the planner', async ({}, info) => {
   const { app, page } = await open(info.outputPath('profile'));
   const timer = await openTimer(app, page);
-  const overlay = await app.browserWindow(timer);
-  expect(await overlay.evaluate((window) => [window.isAlwaysOnTop(), window.isFocusable()])).toEqual([true, false]);
-  if (process.platform === 'win32') {
-    const priority = () => overlay.evaluate((window) => process.getBuiltinModule('node:os').getPriority(window.webContents.getOSProcessId()));
-    await expect.poll(priority).toBe(-7); // Above normal.
-  }
+  await expect.poll(() => native('window', TITLE)).toMatchObject({ visible: true, onTop: true, focusable: false });
+  await expect.poll(() => native('priorities', app.pid)).toEqual(['AboveNormal']);
 
   await scroll(timer, 60, 500);
   await expect.poll(() => time(timer)).toBe('0:00:00');
@@ -90,7 +83,7 @@ test('the overlay stays on top, rings at zero and closes with the planner', asyn
   expect(await time(timer)).toBe('0:00:02');
 
   const quit = app.waitForEvent('close');
-  await (await app.browserWindow(page)).evaluate((window) => window.close());
+  await page.evaluate(() => plannerWindow.close()).catch(() => {});
   await quit;
 });
 
@@ -98,11 +91,7 @@ test('every second shows while another fullscreen window is focused', async ({},
   const { app, page } = await open(info.outputPath('profile'));
   const timer = await openTimer(app, page);
   await timer.locator('#toggle').click();
-  await app.evaluate(async ({ BrowserWindow }) => {
-    const game = new BrowserWindow({ fullscreen: true, backgroundColor: '#204020' });
-    await game.loadURL('about:blank');
-    game.focus();
-  });
+  const game = await showForm({ focus: true });
   // Counts what gets drawn, not only what the timer calculates.
   const drawn = await timer.evaluate(() => new Promise((done) => {
     const seen = [];
@@ -116,5 +105,6 @@ test('every second shows while another fullscreen window is focused', async ({},
   }));
   expect(drawn.length).toBeGreaterThanOrEqual(6);
   drawn.slice(1).forEach((second, i) => expect((drawn[i] - second + 60) % 60).toBe(1));
+  game.kill();
   await app.close();
 });

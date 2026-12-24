@@ -113,17 +113,6 @@
     if (event.key === 'Escape') settings.open = false;
   });
 
-  // A window that replaces another one (theme-switch.js) goes on where that one was.
-  window.plannerHistory = { place: currentPage, scroller };
-  if (location.hash.length > 1) {
-    const place = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-    history.replaceState(null, '', location.pathname);
-    if (place) {
-      entries[0].place = place;
-      open(place);
-      settings.open = true;
-    }
-  }
-
+  window.plannerHistory = { scroller };
   update();
 })();

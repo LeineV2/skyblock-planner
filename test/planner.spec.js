@@ -1,16 +1,7 @@
-const { test, expect, _electron } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
-
-// PLANNER_EXE runs the same tests against an installed copy.
-function launch(userData) {
-  const args = [`--user-data-dir=${userData}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' }; // Nothing there: test this version, not a published one.
-  return process.env.PLANNER_EXE
-    ? _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
-}
+const { launch } = require('./app.js');
 
 async function open(userData) {
   const app = await launch(userData);

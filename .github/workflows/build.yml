@@ -22,6 +22,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
       - run: npm ci
 
       # Every build gets a higher version than the last: major.minor from package.json plus the run number.
@@ -30,35 +33,45 @@ jobs:
         run: |
           base=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
           echo "VERSION=$base.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "{\"version\":\"$base.$GITHUB_RUN_NUMBER\"}" > version.json
 
-      # bash, because PowerShell splits "-c.extraMetadata" at the dot.
       - name: Build installer
         shell: bash
-        run: npm run dist -- -c.extraMetadata.version="$VERSION"
+        run: |
+          npm run dist -- --config version.json
+          mkdir dist
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "dist/SkyBlock-Planner-Setup-$VERSION.exe"
 
-      - name: Build update
-        shell: bash
-        run: node scripts/make-update.js dist/win-unpacked/resources/app.asar "$VERSION" dist
+      - name: Test the Rust code
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
 
       - name: Install over the published version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download --pattern *.exe --dir published
-          $exe = "$env:LOCALAPPDATA\Programs\skyblock-planner\SkyBlock Planner.exe"
           foreach ($installer in (Resolve-Path published/*.exe), (Resolve-Path dist/*.exe)) {
             Start-Process $installer -ArgumentList '/S' -Wait
-            Write-Host "Installed $((Get-Item $exe).VersionInfo.ProductVersion)"
-            node scripts/measure-start.js $exe (Get-Item $exe).VersionInfo.ProductVersion
           }
-          if ((Get-Item $exe).VersionInfo.ProductVersion -notlike "$env:VERSION*") { throw "$env:VERSION was not installed" }
+          $exe = "$env:LOCALAPPDATA\SkyBlock Planner\SkyBlock Planner.exe"
+          $version = (Get-Item $exe).VersionInfo.ProductVersion
+          Write-Host "Installed $version"
+          if ($version -notlike "$env:VERSION*") { throw "$env:VERSION was not installed" }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\skyblock-planner") { throw "The Electron version is still there" }
           "PLANNER_EXE=$exe" >> $env:GITHUB_ENV
+
+      - name: Build update
+        run: |
+          Start-Process $env:PLANNER_EXE -ArgumentList '--export-pages=pages' -Wait
+          node scripts/make-update.js pages $env:VERSION dist
+
+      - name: Temporary, measure the start
+        run: node test/measure-start.js
 
       - name: Test the installed app and its updates
         run: npx playwright test --trace off
 
-      # update.json and the .asar.gz are what the app downloads. latest.yml and the blockmap are only
-      # for versions up to 9.0.11, which update by running the installer.
+      # update.json and the .pages file are what the app downloads.
       - name: Publish release
         if: github.event_name == 'push'
         shell: bash
@@ -66,7 +79,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           last=$(gh release view --json tagName --jq .tagName)
-          gh release create "v$VERSION" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.asar.gz dist/update.json --target "$GITHUB_SHA" --title "SkyBlock Planner $VERSION" --generate-notes --notes-start-tag "$last"
+          gh release create "v$VERSION" dist/*.exe dist/*.pages dist/update.json --target "$GITHUB_SHA" --title "SkyBlock Planner $VERSION" --generate-notes --notes-start-tag "$last"
 
       # For apps set to "Update to Actions builds". The files of a run itself need a GitHub sign-in to
       # download, so the newest build also goes into one pre-release. Forks are left out: anyone can
@@ -82,10 +95,10 @@ jobs:
           gh release view $tag > /dev/null 2>&1 ||
             gh release create $tag --prerelease --target main --title "Newest Actions build" --notes "The first build is being uploaded."
           # A slow run must not replace the build of a newer one.
-          current=$(gh release view $tag --json assets --jq '.assets[].name' | sed -n 's/^SkyBlock-Planner-Update-.*\.\([0-9]*\)\.asar\.gz$/\1/p' | sort -n | tail -1)
+          current=$(gh release view $tag --json assets --jq '.assets[].name' | sed -n 's/^SkyBlock-Planner-Update-.*\.\([0-9]*\)\.\(asar\.gz\|pages\)$/\1/p' | sort -n | tail -1)
           if [ "${current:-0}" -gt "$GITHUB_RUN_NUMBER" ]; then echo "Build $current is newer"; exit 0; fi
           # update.json goes last, so that it never names a file that is not there yet.
-          gh release upload $tag dist/*.exe dist/*.asar.gz --clobber
+          gh release upload $tag dist/*.exe dist/*.pages --clobber
           gh release upload $tag dist/update.json --clobber
           gh release edit $tag --prerelease --notes "Version $VERSION, built from $SOURCE. Only for apps that have **Update to Actions builds instead of releases** turned on, and it can contain unfinished work. Everyone else should use the [latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)."
           gh release view $tag --json assets --jq '.assets[].name' | tr -d '\r' | { grep -v -e "-$VERSION\." -e '^update.json$' || true; } |

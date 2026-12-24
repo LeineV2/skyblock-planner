@@ -26,10 +26,13 @@
   function choose(theme) {
     const wasGlass = root.dataset.mpTheme === 'glass';
     save('verplent-mining-planner-theme-desktop', theme);
-    // This needs another window (app/window.js), which then opens with the new theme.
-    if (wasGlass !== (theme === 'glass')) return api.setGlass(!wasGlass, plannerHistory.place());
+    const scrolled = plannerHistory.scroller().scrollTop;
     if (theme === 'ember') delete root.dataset.mpTheme;
     else root.dataset.mpTheme = theme;
+    if (wasGlass !== (theme === 'glass')) {
+      api.setGlass(!wasGlass); // With or without the title bar of Windows.
+      plannerHistory.scroller().scrollTop = scrolled; // Another part of the page scrolls now.
+    }
     show();
   }
 
@@ -105,5 +108,5 @@
     maximize.setAttribute('aria-label', maximize.title);
   });
   // The window and the theme are saved in two places. If they ever differ, the theme counts.
-  api.setGlass(root.dataset.mpTheme === 'glass', null);
+  api.setGlass(root.dataset.mpTheme === 'glass');
 })();

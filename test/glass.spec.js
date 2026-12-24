@@ -1,13 +1,8 @@
-const { test, expect, _electron } = require('@playwright/test');
-const path = require('node:path');
+const { test, expect } = require('@playwright/test');
+const { launch, native, showForm } = require('./app.js');
 
 async function open(userData) {
-  const args = [`--user-data-dir=${userData}`];
-  if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' };
-  const app = process.env.PLANNER_EXE
-    ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
+  const app = await launch(userData);
   const page = await app.firstWindow();
   await page.waitForLoadState('load');
   return { app, page };
@@ -15,15 +10,9 @@ async function open(userData) {
 
 const theme = (page) => page.evaluate(() => document.documentElement.dataset.mpTheme || 'ember');
 
-// Choosing or leaving Glass replaces the window.
-async function choose(app, page, name) {
+async function choose(page, name) {
   if (!(await page.locator('#themes').isVisible())) await page.locator('#settings summary').click();
-  const gone = page.waitForEvent('close');
-  // The old window can be gone before Playwright finishes the click.
-  const [next] = await Promise.all([app.waitForEvent('window'), page.locator(`[data-theme=${name}]`).click().catch(() => {})]);
-  await next.waitForLoadState('load');
-  await gone;
-  return next;
+  await page.locator(`[data-theme=${name}]`).click();
 }
 
 async function setOpacity(page, percent) {
@@ -38,7 +27,7 @@ test('Glass keeps the opened page, the progress and the timer, and is remembered
   const pins = await page.evaluate(() => state.pins);
   const [timer] = await Promise.all([app.waitForEvent('window'), page.locator('#timerButton').click()]);
 
-  page = await choose(app, page, 'glass');
+  await choose(page, 'glass');
   expect(await theme(page)).toBe('glass');
   await expect(page.locator('#title')).toHaveText('Titanium Drill DR-X555');
   await expect(page.locator('#windowClose')).toBeVisible();
@@ -63,7 +52,7 @@ test('Glass keeps the opened page, the progress and the timer, and is remembered
   await page.locator('#settings summary').click();
   await expect(page.locator('#glassPercent')).toHaveText('60%');
 
-  page = await choose(app, page, 'burgundy');
+  await choose(page, 'burgundy');
   expect(await theme(page)).toBe('burgundy');
   await expect(page.locator('#windowClose')).toBeHidden();
   await expect(page.locator('#glassOpacity')).toBeHidden();
@@ -76,7 +65,7 @@ test('the color wheel tints the glass, also in an open timer, and is remembered'
   const profile = info.outputPath('profile');
   let { app, page } = await open(profile);
   await page.evaluate(() => { state.notifications = { on: false }; save(); });
-  page = await choose(app, page, 'glass');
+  await choose(page, 'glass');
   const [timer] = await Promise.all([app.waitForEvent('window'), page.locator('#timerButton').click()]);
   await timer.waitForLoadState('load');
   const accent = (target) => target.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--glass-accent'));
@@ -110,26 +99,15 @@ test('the color wheel tints the glass, also in an open timer, and is remembered'
 });
 
 test('the screen behind a Glass window shows through it', async ({}, info) => {
-  test.skip(process.platform !== 'win32', 'Needs a desktop that blends windows');
-  let { app, page } = await open(info.outputPath('profile'));
+  const { app, page } = await open(info.outputPath('profile'));
   await page.evaluate(() => { state.notifications = { on: false }; save(); });
-  page = await choose(app, page, 'glass');
-  const window = await app.browserWindow(page);
-  await app.evaluate(async ({ BrowserWindow, screen }) => {
-    const wall = new BrowserWindow({ ...screen.getPrimaryDisplay().bounds, frame: false, focusable: false, show: false });
-    await wall.loadURL('data:text/html,<body style="margin:0;background:linear-gradient(120deg,%2300ff00 50%25,%2300c800 50%25)">');
-    wall.showInactive();
-  });
-  await window.evaluate((win) => { win.setBounds({ x: 40, y: 40, width: 900, height: 640 }); win.moveTop(); });
+  await choose(page, 'glass');
+  const title = `SkyBlock Planner ${(await page.evaluate(() => plannerUpdates.state())).current}`;
+  const wall = await showForm({ focus: false });
+  native('move', title, 40, 40, 900, 640);
 
   // How much of the green arrives in an empty spot of the page, from what is really on the screen.
-  const green = () => app.evaluate(async ({ desktopCapturer, screen }) => {
-    const { bounds, scaleFactor } = screen.getPrimaryDisplay();
-    const size = { width: Math.round(bounds.width * scaleFactor), height: Math.round(bounds.height * scaleFactor) };
-    const [source] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
-    const spot = { x: Math.round(300 * scaleFactor), y: Math.round(112 * scaleFactor), width: 1, height: 1 };
-    return source.thumbnail.crop(spot).toBitmap()[1];
-  });
+  const green = () => native('pixel', 340, 152)[1];
   await setOpacity(page, 5);
   await expect.poll(green).toBeGreaterThan(170);
   await page.screenshot({ path: info.outputPath('page.png') });
@@ -139,12 +117,13 @@ test('the screen behind a Glass window shows through it', async ({}, info) => {
   // Windows doesn't do these by itself for a see-through window.
   await page.locator('#windowMaximize').click();
   await expect(page.locator('#windowMaximize')).toHaveAttribute('title', 'Restore');
-  const [full, area] = [await window.evaluate((win) => win.getBounds()), await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea)];
-  expect(full).toEqual(area);
+  const { bounds, workArea } = native('window', title);
+  expect(bounds).toEqual(workArea);
   await page.locator('#windowMaximize').click();
   await expect(page.locator('#windowMaximize')).toHaveAttribute('title', 'Maximize');
-  expect(await window.evaluate((win) => [win.getBounds().width, win.isResizable()])).toEqual([900, true]);
+  expect(native('window', title).bounds[2]).toBe(900);
   await page.locator('#windowMinimize').click();
-  await expect.poll(() => window.evaluate((win) => win.isMinimized())).toBe(true);
+  await expect.poll(() => native('window', title).minimized).toBe(true);
+  wall.kill();
   await app.close();
 });

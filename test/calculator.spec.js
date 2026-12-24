@@ -1,13 +1,10 @@
-const { test, expect, _electron } = require('@playwright/test');
-const path = require('node:path');
+const { test, expect } = require('@playwright/test');
+const { launch, native } = require('./app.js');
 
 test('the search bar calculates, copies the result and still searches', async ({}, info) => {
   const args = [`--user-data-dir=${info.outputPath('profile')}`];
   if (process.platform === 'linux') args.push('--no-sandbox');
-  const env = { ...process.env, PLANNER_UPDATE_URL: 'http://127.0.0.1:9/' };
-  const app = process.env.PLANNER_EXE
-    ? await _electron.launch({ executablePath: process.env.PLANNER_EXE, args, env })
-    : await _electron.launch({ args: [path.join(__dirname, '..'), ...args], env });
+  const app = await launch(userData);
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -47,7 +44,7 @@ test('the search bar calculates, copies the result and still searches', async ({
   await query.fill('64*1.5k');
   await query.press('Enter');
   await expect(page.locator('.calc-result small')).toContainText('Copied');
-  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('96000');
+  expect(native('clipboard')).toBe('96000');
   await expect(query).toHaveValue('96000');
   await query.press('End');
   await query.pressSequentially('/2');

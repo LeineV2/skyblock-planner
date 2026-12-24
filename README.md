@@ -15,13 +15,14 @@ The app looks for a new version each time it starts and downloads it in the back
 
 To get changes before they are released, turn on **Update to Actions builds instead of releases** in the settings menu. The app then follows the newest build of this repository's own branches that passed its tests in [GitHub Actions](https://github.com/verplent/skyblock-planner/actions), which can contain unfinished work. Builds of pull requests from forks are never offered. Turn it off to go back to the latest release.
 
-Versions up to 9.0.11 updated in another way that Windows could block. If you have one of those, install the latest release once by hand.
+A rare update changes the app itself and not only its pages. The button then says **Download …** and opens the download page, where you get the installer.
+
+**Coming from version 9.0?** Those versions ran on Electron. Install the latest release once by hand. It replaces the old app and takes over your progress, settings and API key at its first start.
 
 ## Themes
 
 The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass makes the whole window see-through, so your wallpaper and whatever else is behind the planner shows. Its **Opacity** slider goes from almost clear to solid. The **color wheel** below it sets the color of the glass: around the wheel for the color, further out for a stronger one.
 
-- Switching to or from Glass opens a new window at the same place, because Windows can't make an open window see-through.
 - What is behind the window can't be blurred.
 - A glass window has no Windows title bar. Drag it by the bar at the top.
 
@@ -104,17 +105,26 @@ Open **Notifications** in the settings menu to get a pop-up before an event star
 | `src/data` | Recipes, items, mobs and guides |
 | `src/icons` | The item icons. The files in `src/data` name them. Keep new ones here too, because icons inside the data files make the app start slowly |
 | `server` | The optional server that loads players without a key on every PC. It is not part of the app |
-| `app` | The start of the app (`main.js`), its window (`window.js`), the player data (`players.js`), the timer overlay (`timer.js`), the event pop-ups (`notifications.js`) and the updater (`updater.js`, `boot.js`) |
+| `src-tauri` | The app itself, in Rust with [Tauri](https://tauri.app): its window (`window.rs`), the timer overlay (`timer.rs`), the event pop-ups (`notifications.rs`), the connection to Hypixel (`players.rs`, `key.rs`), the updater (`updater.rs`, `pages.rs`) and what it takes over from version 9.0 (`import.rs`) |
+| `players-worker` | Reads a player's profile and works out the networth. `npm run bundle` makes one file for the page from it |
 
-You need [Node.js](https://nodejs.org) 22.12 or newer:
+You need [Node.js](https://nodejs.org) 22.12 or newer, [Rust](https://rustup.rs) and what [Tauri needs](https://tauri.app/start/prerequisites/):
 
 ```
 npm install
 npm start
+```
+
+The tests run the finished app and only work on Windows:
+
+```
+npm run dist
 npm test
 ```
 
 Every change that reaches `main` is built, tested on Windows and published as a new release, which installed apps then pick up. The last part of the version number goes up by itself. Change the first two parts in `package.json`.
+
+Installed apps only load new pages (`src`), without an installer. If you change `src-tauri` in a way that the pages depend on, or that users need, raise `native` in `package.json` by one. The apps then ask their users to run the new installer.
 
 ## License
 

@@ -1,18 +1,15 @@
-// Loads SkyBlock players for src/js/players.js: their profiles, items and networth.
+// Loads SkyBlock players for src/js/players.js: their profiles, items and networth. It runs in a web worker, so
+// that the planner never waits for it. `npm run bundle` turns this into src/js/players-worker.js.
 // Profiles come from the same keyless Hypixel proxy that the Stray mod uses (hypixel.odtheking.com), so nobody
 // needs an API key. If it can't answer, the planner's own server (see server/) or the user's own key steps in.
-// That key stays in this file and on this PC and is only sent to Hypixel.
-const { app, ipcMain, net, safeStorage } = require('electron');
-const fs = require('node:fs');
-const path = require('node:path');
+// src-tauri/src/players.rs makes the connections and adds that key, which this file never gets to see.
 
-const TEST_SERVER = process.env.PLANNER_PLAYERS_URL; // Stands in for every host below.
-const SERVER = process.env.PLANNER_PLAYER_SERVER ?? ''; // Its address, like https://name.vercel.app. Empty: there is none.
 const PRICES = 'https://raw.githubusercontent.com/SkyHelperBot/Prices/main/pricesV2.json';
 const PROXY = 'https://hypixel.odtheking.com/get/'; // As in Stray: Hypixel's /v2/skyblock/profiles answer, no key needed.
-const PROXY_WAIT = Number(process.env.PLANNER_PROXY_WAIT ?? 15_000); // Between tries while Hypixel limits the proxy.
 const PROXY_TRIES = 4;
 const FRESH = 2 * 60_000; // Hypixel asks apps to keep answers for a while instead of asking again.
+// server: the address of the planner's own server, or null. proxyWait: between tries while Hypixel limits the proxy.
+const config = fetch('/native/config').then((response) => response.json());
 
 // The page turns these codes into a message.
 class PlayerError extends Error {
@@ -22,14 +19,10 @@ class PlayerError extends Error {
   }
 }
 
-async function request(address, headers = {}) {
-  const url = new URL(address);
-  const target = TEST_SERVER ? new URL(`${url.host}${url.pathname}${url.search}`, TEST_SERVER) : url;
-  try {
-    return await net.fetch(target.toString(), { headers, cache: 'no-store', signal: AbortSignal.timeout(20_000) });
-  } catch {
-    throw new PlayerError('offline');
-  }
+async function request(address) {
+  const response = await fetch(`/native/fetch?url=${encodeURIComponent(address)}`);
+  if (response.status === 504) throw new PlayerError('offline');
+  return response;
 }
 
 async function json(address) {
@@ -38,69 +31,37 @@ async function json(address) {
   return response.json();
 }
 
-// ---- The API key ----
-
-const keyFile = () => path.join(app.getPath('userData'), 'hypixel-key');
-let key;
-
-function readKey() {
-  if (key !== undefined) return key;
-  try {
-    key = safeStorage.decryptString(fs.readFileSync(keyFile()));
-  } catch {
-    key = null; // None saved, or saved by another Windows user.
-  }
-  return key;
-}
-
-async function saveKey(text) {
-  const value = String(text).trim();
-  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) throw new PlayerError('bad-key');
-  await hypixel('/v2/counts', value); // Fails if Hypixel does not know the key.
-  key = value;
-  // Without encryption the key only lasts until the app closes.
-  if (safeStorage.isEncryptionAvailable()) fs.writeFileSync(keyFile(), safeStorage.encryptString(value));
-}
-
-function removeKey() {
-  key = null;
-  fs.rmSync(keyFile(), { force: true });
-}
-
-async function hypixel(route, withKey = readKey()) {
-  if (!withKey) throw new PlayerError('no-key');
-  const response = await request(`https://api.hypixel.net${route}`, { 'API-Key': withKey });
+// Hypixel itself, with the user's own key.
+async function hypixel(route) {
+  const response = await request(`https://api.hypixel.net${route}`);
+  if (response.status === 401) throw new PlayerError('no-key');
   if (response.status === 403) throw new PlayerError('bad-key');
   if (response.status === 429) throw new PlayerError('busy');
   if (!response.ok) throw new PlayerError('hypixel-down');
   return response.json();
 }
 
-async function fromServer(query) {
-  const target = new URL(`/api/player?${new URLSearchParams(query)}`, SERVER);
-  let response;
-  try {
-    response = await net.fetch(target.toString(), { cache: 'no-store', signal: AbortSignal.timeout(25_000) });
-  } catch {
-    throw new PlayerError('server-down');
-  }
-  if (!response.ok) throw new PlayerError(response.status === 429 ? 'server-busy' : 'server-down');
+async function fromServer(server, query) {
+  const target = new URL(`/api/player?${new URLSearchParams(query)}`, server);
+  const response = await request(target).catch(() => null);
+  if (!response?.ok) throw new PlayerError(response?.status === 429 ? 'server-busy' : 'server-down');
   return response.json();
 }
 
 // The player's profiles from the keyless proxy, null if it can't answer, or 'busy' while Hypixel limits it.
 // All its users share one Hypixel key, so the limit is often reached for a moment. Then it tries again.
 async function fromProxy(uuid) {
+  const { proxyWait } = await config;
   for (let tries = 1; ; tries++) {
     const answer = await askProxy(uuid);
     if (answer !== 'busy' || tries >= PROXY_TRIES) return answer;
-    await new Promise((done) => setTimeout(done, PROXY_WAIT));
+    await new Promise((done) => setTimeout(done, proxyWait));
   }
 }
 
 async function askProxy(uuid) {
   try {
-    const response = await request(PROXY + uuid, { 'User-Agent': 'SkyBlock-Planner' });
+    const response = await request(PROXY + uuid);
     if (response.status === 429) return 'busy';
     if (!response.ok) return null;
     const answer = await response.json();
@@ -111,24 +72,28 @@ async function askProxy(uuid) {
   }
 }
 
-const canLoad = () => Boolean(SERVER || readKey());
-
 // The keyless proxy first. If it fails, the server or the own key, when there is one.
 async function loadProfiles(uuid) {
   const answer = await fromProxy(uuid);
   if (answer && answer !== 'busy') return answer;
-  if (!canLoad()) throw new PlayerError(answer === 'busy' ? 'proxy-busy' : 'proxy-down');
-  return load({ uuid }, `/v2/skyblock/profiles?uuid=${uuid}`);
+  try {
+    return await load({ uuid }, `/v2/skyblock/profiles?uuid=${uuid}`);
+  } catch (error) {
+    if (error.code === 'no-key') throw new PlayerError(answer === 'busy' ? 'proxy-busy' : 'proxy-down');
+    throw error;
+  }
 }
 
 // Asks the server, or Hypixel if the server can't answer and there is a key on this PC.
 async function load(query, route) {
-  if (!SERVER) return hypixel(route);
+  const { server } = await config;
+  if (!server) return hypixel(route);
   try {
-    return await fromServer(query);
+    return await fromServer(server, query);
   } catch (error) {
-    if (!readKey()) throw error;
-    return hypixel(route);
+    return hypixel(route).catch((other) => {
+      throw other.code === 'no-key' ? error : other;
+    });
   }
 }
 
@@ -139,9 +104,9 @@ let library;
 // The networth library is only loaded once someone opens a player.
 function loadLibrary() {
   if (library) return library;
-  // It loads Hypixel's item list with axios. Send that through Electron, which knows the system's proxy.
+  // It loads Hypixel's item list with axios. Send that through the app, like everything else.
   require('axios').get = async (url) => ({ data: await json(url) });
-  // It also saves that list next to its own code, which is read-only in the app. The list is in use by then.
+  // It also saves that list next to its own code, which has no place in the app. The list is in use by then.
   const itemsMap = require('skyhelper-networth/constants/itemsMap');
   const { setItems } = itemsMap;
   itemsMap.setItems = (items) => {
@@ -215,7 +180,7 @@ async function itemValue(item, list) {
 
 function skinOf(value) {
   try {
-    const { url } = JSON.parse(Buffer.from(value, 'base64').toString()).textures.SKIN;
+    const { url } = JSON.parse(atob(value)).textures.SKIN;
     return /\/texture\/([0-9a-f]+)$/.exec(url)?.[1] || null;
   } catch {
     return null;
@@ -436,8 +401,8 @@ async function loadPlayer(name, profileId, refresh) {
 
   // The museum only adds to the networth and the Museum page, so the rest is shown without it too.
   // The keyless proxy has no museum, so it needs the server or a key.
-  let museumError = canLoad() ? null : 'no-key';
-  const museum = museumError ? null : await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
+  let museumError = null;
+  const museum = await kept(`museum ${player.uuid} ${profile.profile_id}`, () => load(
     { uuid: player.uuid, profile: profile.profile_id },
     `/v2/skyblock/museum?profile=${profile.profile_id}`,
   ), refresh)
@@ -516,20 +481,15 @@ async function loadPlayer(name, profileId, refresh) {
   };
 }
 
-// ---- The connection to the page ----
+// ---- The connection to the page, see src/js/native.js ----
 
-const answer = (work) => async (event, ...args) => {
+self.onmessage = async ({ data: { call, name, profileId, refresh } }) => {
+  let answer;
   try {
-    return { ok: true, value: await work(...args) };
+    answer = { ok: true, value: await loadPlayer(name, profileId, refresh) };
   } catch (error) {
     if (!(error instanceof PlayerError)) console.error('Player inspector:', error);
-    return { ok: false, code: error instanceof PlayerError ? error.code : 'unknown' };
+    answer = { ok: false, code: error instanceof PlayerError ? error.code : 'unknown' };
   }
-};
-
-module.exports = function startPlayers() {
-  ipcMain.handle('player-load', answer(loadPlayer));
-  ipcMain.handle('player-has-key', answer(() => ({ saved: Boolean(readKey()), needed: false })));
-  ipcMain.handle('player-save-key', answer(saveKey));
-  ipcMain.handle('player-remove-key', answer(removeKey));
+  self.postMessage({ call, answer });
 };

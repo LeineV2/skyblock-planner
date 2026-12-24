@@ -488,7 +488,7 @@ function v710Build(p){
  for(let i=0;i<130;i++){let h=build([p.ability,...(i?shuffle(primary):primary),...(i>80?shuffle(extra):extra)]);let z=score(h);if(h[p.ability]&&z>bestScore){best=h;bestScore=z;}}
  let h=best,skipped=primary.filter(n=>h[n]!==HMAP[n].max),goals=new Set([HROOT,p.ability,...primary.filter(n=>h[n])]);for(const n of extra)if(h[n])h[n]=1;let total=[0,0,0];for(let [n,l] of Object.entries(h))total[HMAP[n].p]+=hcost(HMAP[n],l);let connected=hreachable(h);if(Object.keys(h).length>HTOK||Object.keys(h).some(n=>!connected.has(n))||!h[p.ability]||Object.entries(h).some(([n,l])=>l<1||l>HMAP[n].max))throw Error('Invalid preset '+p.id);return {h,goals,skipped,total};}
 // Working out the presets takes a while, so it happens one by one after the start, or once the HOTM Calculator needs them.
-const V710_BUILDS={};for(const p of V710_PRESETS){let build;Object.defineProperty(V710_BUILDS,p.id,{get:()=>build??=v710Build(p)});requestIdleCallback(()=>V710_BUILDS[p.id])}
+const V710_BUILDS={};for(const p of V710_PRESETS){let build;Object.defineProperty(V710_BUILDS,p.id,{get:()=>build??=v710Build(p)});(window.requestIdleCallback||setTimeout)(()=>V710_BUILDS[p.id])}
 const v710Equal=(a,b)=>Object.keys(a).length===Object.keys(b).length&&Object.entries(a).every(([k,v])=>b[k]===v);
 const v710Matched=()=>V710_PRESETS.find(p=>v710Equal(hlevels(),V710_BUILDS[p.id].h));
 let v710Choices={};
