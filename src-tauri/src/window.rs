@@ -2,7 +2,7 @@
 // the other themes draw their own background and keep the title bar of Windows.
 use crate::{argument, pages, updater::Updater, Folder};
 use serde_json::json;
-use tauri::{webview::NewWindowResponse, AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
+use tauri::{webview::NewWindowResponse, window::Color, AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
 pub const LABEL: &str = "planner";
@@ -29,6 +29,7 @@ pub fn builder<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindow
         .data_directory(app.state::<Folder>().file("webview"))
         .additional_browser_args(&format!("{BROWSER}{}", port.unwrap_or_default()))
         .transparent(true)
+        .background_color(Color(0, 0, 0, 0)) // Otherwise Windows fills a see-through window with white.
         .visible(false) // Shown once the page is there.
         // Links open in the normal browser; the windows themselves only ever show the planner.
         .on_navigation(|url| url.as_str().starts_with(&format!("{}/", pages::ORIGIN)))

@@ -135,10 +135,12 @@ jobs:
         with:
           workspaces: src-tauri
           cache-on-failure: true
-      - name: Install what Tauri builds on
+      # The second line is for the tests: WebKit's driver, a screen that isn't there, and what an AppImage needs to start.
+      - name: Install what Tauri builds on, and what the tests need
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y webkit2gtk-driver xvfb dbus-x11 libfuse2
       - run: npm ci
 
       - name: Set version
@@ -157,11 +159,19 @@ jobs:
       - name: Test the Rust code
         run: cargo test --release --manifest-path src-tauri/Cargo.toml
 
+      - name: Test the AppImage and its updates
+        run: PLANNER_EXE="$PWD/dist/SkyBlock-Planner-x86_64.AppImage" xvfb-run -a dbus-run-session npm run test:linux
+
       - name: Add to the release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v$VERSION" dist/*
+        # update.json goes last, because it tells the installed apps that the AppImage is there.
+        run: |
+          gh release download "v$VERSION" --pattern update.json --dir feed
+          node scripts/add-appimage.js feed/update.json dist/SkyBlock-Planner-x86_64.AppImage
+          gh release upload "v$VERSION" dist/*
+          gh release upload "v$VERSION" feed/update.json --clobber
 
       - name: Add to the Actions build
         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
@@ -171,4 +181,8 @@ jobs:
           # Only next to the Windows files of the same build.
           current=$(gh release view actions-build --json assets --jq '.assets[].name' | sed -n 's/^SkyBlock-Planner-Update-.*\.\([0-9]*\)\.pages$/\1/p' | sort -n | tail -1)
           if [ "${current:-0}" != "$GITHUB_RUN_NUMBER" ]; then echo "Build $current is in the pre-release"; exit 0; fi
+          rm -rf feed
+          gh release download actions-build --pattern update.json --dir feed
+          node scripts/add-appimage.js feed/update.json dist/SkyBlock-Planner-x86_64.AppImage
           gh release upload actions-build dist/* --clobber
+          gh release upload actions-build feed/update.json --clobber

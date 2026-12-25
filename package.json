@@ -2,7 +2,7 @@
   "name": "skyblock-planner",
   "productName": "SkyBlock Planner",
   "version": "9.0.0",
-  "native": 2,
+  "native": 3,
   "description": "A Hypixel SkyBlock progression and recipe planner for Windows 11",
   "author": "verplent",
   "license": "MIT",
@@ -12,7 +12,8 @@
     "bundle": "node scripts/bundle.js",
     "start": "tauri dev",
     "test": "playwright test",
-    "dist": "tauri build"
+    "dist": "tauri build",
+    "test:linux": "node --test test/linux.test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

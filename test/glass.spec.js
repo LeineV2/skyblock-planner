@@ -106,13 +106,17 @@ test('the screen behind a Glass window shows through it', async ({}, info) => {
   const wall = await showForm({ focus: false });
   native('move', title, 40, 40, 900, 640);
 
-  // How much of the green arrives in an empty spot of the page, from what is really on the screen.
-  const green = () => native('pixel', 300, 112)[1];
+  // What arrives of the green in an empty spot of the page, from what is really on the screen. How much more green than
+  // red there is, because a white window would be just as green.
+  const green = () => {
+    const [red, green] = native('pixel', 300, 112);
+    return green - red;
+  };
   await setOpacity(page, 5);
-  await expect.poll(green).toBeGreaterThan(170);
+  await expect.poll(green).toBeGreaterThan(130);
   await page.screenshot({ path: info.outputPath('page.png') });
   await setOpacity(page, 100);
-  await expect.poll(green).toBeLessThan(60);
+  await expect.poll(green).toBeLessThan(30);
 
   // Windows doesn't do these by itself for a see-through window.
   await page.locator('#windowMaximize').click();

@@ -25,5 +25,5 @@ function makeUpdate(pages, version, out, installer) {
   return update;
 }
 
-module.exports = makeUpdate;
+module.exports = { describe, makeUpdate };
 if (require.main === module) makeUpdate(...process.argv.slice(2));
