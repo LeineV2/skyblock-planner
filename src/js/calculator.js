@@ -1,6 +1,6 @@
 // The search box at the top is also a calculator: "64 * 1.5k" shows the result in place of search matches.
 // It understands + - * / ^ ( ), x for times, k m b t amounts, and percentages like "5m - 1.25%".
-(() => {
+const calculator = (() => {
   const SUFFIXES = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 };
   const SIGNS = { x: '*', '×': '*', '·': '*', '÷': '/', ':': '/', '−': '-', '–': '-', '**': '^' };
   const TOKEN = /\s*(?:(\d[\d.,]*|\.\d+)([kmbt](?![a-z]))?|(\*\*|[-+*/^()%x×·÷:−–]))/iy;
@@ -138,4 +138,7 @@
     }
   };
   v7Q.placeholder = 'Search items, skills, mobs… or calculate 64 * 1.5k';
+
+  // A single amount like "1.5m" counts too with this one.
+  return { amount: (text) => calculate(`=${text.trim().replace(/^=/, '')}`) };
 })();

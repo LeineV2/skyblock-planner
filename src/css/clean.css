@@ -223,6 +223,10 @@ footer{margin-top:auto!important;padding:12px 0 0;border:0}footer summary{cursor
 .value-group{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge)}
 .value-group h3{display:flex;justify-content:space-between;gap:10px;margin:0 0 4px;font-size:13px;font-weight:600}.value-group h3 .small{font-weight:400}
 .value-none .value-row{display:none}.value-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:14px}.value-row span{color:var(--muted)}.value-row strong{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
+.value-alert-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0}
+.value-alert-row>*{min-width:0;height:36px;margin:0;padding:0 10px;font-size:14px}.value-alert-row>select{grid-column:1/-1}
+.value-alert p{margin:0}.value-reached p{color:var(--gold)}
+.value-alert-remove{margin-top:8px;min-height:32px;padding:4px 10px;font-size:13px}
 
 /* Kat pet care */
 .kw{font-weight:600}

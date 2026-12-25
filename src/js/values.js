@@ -40,6 +40,7 @@ const itemValues = (() => {
   const isTracked = (id) => tracked().includes(id);
 
   function toggle(id) {
+    if (isTracked(id)) delete alerts()[id];
     state.values = isTracked(id) ? tracked().filter((other) => other !== id) : [...tracked(), id];
     save();
     saveSales();
@@ -104,13 +105,73 @@ const itemValues = (() => {
     return prices.length ? { low: Math.min(...prices), high: Math.max(...prices), count: prices.length } : null;
   }
 
+  // ---- Price alerts ----
+
+  const PRICES = { instaBuy: 'Insta-buy', instaSell: 'Insta-sell', low: 'Lowest auction' };
+  const canNotify = Boolean(window.plannerNotifications); // Missing when opened in a normal browser.
+
+  // id -> { price: a key of PRICES, value, up, reached }. "up" says from which side the price has to come. It is
+  // missing until the first price is there. "reached" is { at, value } once it has popped up, which it does only once.
+  function alerts() {
+    const saved = state.valueAlerts;
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : (state.valueAlerts = {});
+  }
+
+  // Prices from an earlier visit to the page say nothing about now. New ones come at least every minute or so.
+  const FRESH = 3 * 60_000;
+  const fresh = (data) => Boolean(data) && performance.now() - data.received < FRESH;
+
+  const alertsOn = () => canNotify && state.notifications?.on !== false;
+  const waiting = () => tracked().filter((id) => PRICES[alerts()[id]?.price] && !alerts()[id].reached);
+
+  function currentPrice(id, price) {
+    if (price === 'low') return fresh(auctions) ? auctionPrice(id)?.low : null;
+    return fresh(bazaar) ? bazaarPrice(id)?.[price === 'instaBuy' ? 1 : 0] : null;
+  }
+
+  function checkAlerts() {
+    if (!alertsOn()) return;
+    const reached = [];
+    let changed = false;
+    for (const id of waiting()) {
+      const alert = alerts()[id];
+      const now = currentPrice(id, alert.price);
+      if (now == null) continue;
+      if (alert.up === undefined) {
+        alert.up = now < alert.value;
+        changed = true;
+      }
+      if (alert.up ? now < alert.value : now > alert.value) continue;
+      alert.reached = { at: Date.now(), value: now };
+      reached.push({ title: items[id].n, text: `${PRICES[alert.price]} is ${coins(now)}` });
+    }
+    if (!reached.length && !changed) return;
+    save();
+    if (!reached.length) return;
+    window.plannerNotifications.show(reached, state.notifications?.sound !== false);
+    request(); // Maybe nothing has to be loaded any more.
+  }
+
+  function setAlert(id, alert) {
+    if (alert) alerts()[id] = alert;
+    else delete alerts()[id];
+    save();
+    checkAlerts();
+    refresh();
+  }
+
+  function refresh() {
+    request();
+    if (onTrackerPage()) fill();
+  }
+
   // ---- The connection to Hypixel ----
 
   let worker;
   const onTrackerPage = () => page === 'v7' && v7Page === 'values';
 
-  // Live prices are only loaded while someone can see them. Sales are collected all the time,
-  // because Hypixel never shows older ones.
+  // Live prices are only loaded while someone can see them or an alert waits for them. Sales are collected all the
+  // time, because Hypixel never shows older ones.
   function request() {
     const any = tracked().length > 0;
     if (!any && !worker) return;
@@ -119,16 +180,24 @@ const itemValues = (() => {
       worker.onmessage = receive;
     }
     const live = any && onTrackerPage() && !document.hidden;
-    worker.postMessage({ bazaar: live, auctions: live, sales: any });
+    const wanted = alertsOn() ? waiting().map((id) => alerts()[id].price) : [];
+    worker.postMessage({
+      live,
+      bazaar: live || wanted.some((price) => price !== 'low'),
+      auctions: live || wanted.includes('low'),
+      sales: any,
+    });
   }
 
   function receive({ data }) {
+    data.received = performance.now();
     if (data.type === 'bazaar') bazaar = data;
     if (data.type === 'auctions') auctions = data;
     if (data.type === 'loading') loading = data.part;
     if (data.type === 'sales') addSales(data.sales);
     if (data.type === 'failed') failed.add(data.name);
     if (data.type === 'ok') failed.delete(data.name);
+    if (data.type === 'bazaar' || data.type === 'auctions') checkAlerts();
     if (onTrackerPage()) fill();
   }
 
@@ -144,6 +213,63 @@ const itemValues = (() => {
     if (seconds < 120) return `${seconds} s ago`;
     if (seconds < 7200) return `${Math.round(seconds / 60)} min ago`;
     return new Date(time).toLocaleString();
+  }
+
+  function alertBox(id) {
+    const root = el('form', 'value-group value-alert');
+    const price = el('select');
+    const value = el('input');
+    const set = el('button', '', 'Set');
+    const text = el('p', 'small');
+    const remove = btn('Remove alert', () => {
+      value.value = '';
+      setAlert(id, null);
+    }, 'value-alert-remove');
+    price.setAttribute('aria-label', `Price to watch for ${items[id].n}`);
+    value.type = 'text';
+    value.placeholder = 'Value, like 1.5m';
+    value.setAttribute('aria-label', `Notify me at this value for ${items[id].n}`);
+    value.oninput = () => value.setCustomValidity('');
+    if (alerts()[id]) value.value = coins(alerts()[id].value);
+    remove.type = 'button';
+    text.setAttribute('role', 'status');
+    const row = el('div', 'value-alert-row');
+    row.append(price, value, set);
+    root.append(el('h3', '', 'Price alert'), row, text, remove);
+    root.onsubmit = (event) => {
+      event.preventDefault();
+      const amount = calculator.amount(value.value);
+      if (!(amount > 0 && Number.isFinite(amount))) {
+        value.setCustomValidity('Type an amount of coins, like 1500000, 1.5m or 900k');
+        value.reportValidity();
+        return;
+      }
+      value.value = coins(amount);
+      setAlert(id, { price: price.value, value: amount });
+    };
+
+    const fillAlert = () => {
+      const alert = alerts()[id];
+      // Only the prices that this item has. Before they are loaded, only the one that is already picked.
+      const known = !bazaar ? [] : bazaarPrice(id) ? ['instaBuy', 'instaSell'] : ['low'];
+      const names = Object.keys(PRICES).filter((name) => known.includes(name) || alert?.price === name);
+      if (names.join() !== [...price.options].map((option) => option.value).join()) {
+        const picked = price.value || alert?.price;
+        price.replaceChildren(...names.map((name) => new Option(PRICES[name], name)));
+        price.value = names.includes(picked) ? picked : names[0] ?? '';
+      }
+      price.disabled = set.disabled = !canNotify || !names.length;
+      const target = alert && `${PRICES[alert.price]?.toLowerCase()} ${alert.up === undefined ? 'reaches' : alert.up ? 'rises to' : 'falls to'} ${coins(alert.value)}`;
+      const line = !canNotify ? 'Price alerts only work in the app.'
+        : alert?.reached ? `Reached ${coins(alert.reached.value)} on ${new Date(alert.reached.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. Click Set to use it again.`
+          : alert && !alertsOn() ? 'Paused, because notifications are turned off in the settings menu.'
+            : alert ? `Pops up once when the ${target}.`
+              : names.length ? 'Get a pop-up when the price hits your value.' : 'Waiting for prices…';
+      if (text.textContent !== line) text.textContent = line;
+      root.classList.toggle('value-reached', Boolean(alert?.reached));
+      remove.hidden = !alert;
+    };
+    return { root, fill: fillAlert };
   }
 
   function card(id) {
@@ -189,11 +315,14 @@ const itemValues = (() => {
       ['soldLow', 'Lowest', 'The lowest price someone paid'],
       ['soldHigh', 'Highest', 'The highest price someone paid'],
     ]);
-    return { id, root, cells, groups };
+    const alert = alertBox(id);
+    root.append(alert.root);
+    return { id, root, cells, groups, alert };
   }
 
   function fill() {
-    for (const { id, cells, groups } of cards) {
+    for (const { id, cells, groups, alert } of cards) {
+      alert.fill();
       const product = bazaarPrice(id);
       const [order, offer] = product || [];
       const listed = auctionPrice(id);
@@ -275,5 +404,5 @@ const itemValues = (() => {
   setInterval(tick, 1000);
   request();
 
-  return { idOf, isTracked, toggle };
+  return { idOf, isTracked, toggle, refresh };
 })();

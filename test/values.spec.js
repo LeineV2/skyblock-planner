@@ -236,3 +236,71 @@ test('sold and newly listed auctions change the prices without reading the whole
   expect(errors).toEqual([]);
   await app.close();
 });
+
+test('a price alert pops up once when the value is reached, also away from the tracker', async ({}, info) => {
+  test.setTimeout(240_000);
+  const profile = info.outputPath('profile');
+  const { app, page, errors } = await open(profile);
+  const api = hypixel(Date.now());
+  await serve(app, api);
+  await page.evaluate(() => {
+    state.notifications = { on: true, sound: false, events: Object.fromEntries([...v7Schedule, ...v7MayorSchedule].map(([name]) => [name, false])) };
+    const { show } = plannerNotifications;
+    window.shown = [];
+    plannerNotifications.show = (notes, sound) => {
+      window.shown.push(...notes.map(({ title, text }) => `${title}: ${text}`));
+      return show(notes, sound);
+    };
+    for (const name of ['Enchanted Diamond', 'Hyperion', 'Scatha Shard']) itemValues.toggle(itemValues.idOf(name));
+    v7Go('values');
+  });
+  const shown = () => page.evaluate(() => window.shown);
+  const alert = (name) => card(page, name).locator('.value-alert');
+  const set = async (name, value) => {
+    await alert(name).locator('input').fill(value);
+    await alert(name).getByText('Set', { exact: true }).click();
+  };
+  await expect(card(page, 'Hyperion')).toContainText('2 listed');
+  await expect(alert('Hyperion').locator('option')).toHaveText(['Lowest auction']);
+  await expect(alert('Enchanted Diamond').locator('option')).toHaveText(['Insta-buy', 'Insta-sell']);
+
+  await set('Hyperion', 'cheap');
+  expect(await page.evaluate(() => state.valueAlerts?.HYPERION)).toBeUndefined();
+  await set('Hyperion', '890m');
+  await expect(alert('Hyperion')).toContainText('lowest auction falls to 890,000,000');
+  await alert('Enchanted Diamond').locator('select').selectOption('instaSell');
+  await set('Enchanted Diamond', '1.25k');
+  await expect(alert('Enchanted Diamond')).toContainText('insta-sell rises to 1,250');
+  await set('Scatha Shard', '50');
+  await alert('Scatha Shard').getByText('Remove alert').click();
+  await expect(alert('Scatha Shard')).toContainText('Get a pop-up');
+
+  // The main switch of the notifications pauses them.
+  await page.evaluate(() => { state.notifications.on = false; itemValues.refresh(); });
+  await expect(alert('Hyperion')).toContainText('Paused');
+  await page.evaluate(() => { state.notifications.on = true; itemValues.refresh(); v7Go('mobs'); });
+  expect(await shown()).toEqual([]);
+
+  const next = hypixel(Date.now() + 1000);
+  next.bazaar.products.ENCHANTED_DIAMOND.sell_summary[0].pricePerUnit = 1260;
+  next.bazaar.products.SHARD_SCATHA.buy_summary[0].pricePerUnit = 40;
+  next.pages[0].unshift({ ...next.pages[0][0], uuid: 'new', starting_bid: 880_000_000 });
+  const popup = app.waitForEvent('window');
+  Object.assign(api, next);
+  await expect((await popup).locator('.note').first()).toContainText(' is ');
+  await expect.poll(async () => (await shown()).sort(), { timeout: 90_000 })
+    .toEqual(['Enchanted Diamond: Insta-sell is 1,260', 'Hyperion: Lowest auction is 880,000,000']);
+
+  // Reached is reached: new prices don't show it again.
+  await page.evaluate(() => v7Go('values'));
+  await expect(alert('Hyperion')).toContainText('Reached 880,000,000');
+  const later = hypixel(Date.now() + 2000);
+  later.bazaar.products.ENCHANTED_DIAMOND.sell_summary[0].pricePerUnit = 1270;
+  Object.assign(api, later);
+  await expect(card(page, 'Enchanted Diamond')).toContainText('1,270', { timeout: 40_000 });
+  expect(await shown()).toHaveLength(2);
+  await card(page, 'Hyperion').locator('.value-remove').click();
+  expect(await page.evaluate(() => Object.keys(state.valueAlerts))).toEqual(['ENCHANTED_DIAMOND']);
+  expect(errors).toEqual([]);
+  await app.close();
+});

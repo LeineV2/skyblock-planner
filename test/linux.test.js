@@ -137,6 +137,37 @@ test('Glass, the timer and the pop-ups work', async (t) => {
   await app.close();
 });
 
+test('a price alert pops up when an item reaches its value', async (t) => {
+  const app = await launch(t, path.join(work, 'alerts'));
+  await app.run(() => {
+    // Prices from the test in place of Hypixel's. The prices worker itself is tested in values.spec.js.
+    window.Worker = class { constructor() { window.prices = this; } postMessage() {} };
+    window.send = (price) => prices.onmessage({ data: { type: 'bazaar', at: Date.now(), prices: { ENCHANTED_DIAMOND: [price, price + 100] } } });
+    state.notifications = { on: true, sound: false, events: Object.fromEntries([...v7Schedule, ...v7MayorSchedule].map(([name]) => [name, false])) };
+    itemValues.toggle('ENCHANTED_DIAMOND');
+    v7Go('values');
+    send(1200);
+  });
+  await app.run(() => { document.querySelector('.value-alert input').value = '1.25k'; });
+  await app.click('.value-alert button', 'Set');
+  await app.text('.value-alert', 'insta-buy falls to 1,250');
+  const [planner] = await app.windows();
+  assert.equal((await app.windows()).length, 1);
+  await app.run(() => { v7Go('mobs'); send(1140); });
+  await until('the pop-up', async () => {
+    for (const handle of await app.windows()) {
+      if (handle === planner) continue;
+      await app.use(handle);
+      if (await app.run(() => document.body.textContent.includes('Insta-buy is 1,240'))) return true;
+    }
+    return false;
+  });
+  await app.use(planner);
+  await app.run(() => { v7Go('values'); });
+  await app.text('.value-alert', 'Reached 1,240');
+  await app.close();
+});
+
 test('a player and their networth load', async (t) => {
   const server = await startServer();
   t.after(server.close);
