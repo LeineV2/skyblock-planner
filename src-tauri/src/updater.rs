@@ -1,6 +1,7 @@
 // Downloads new versions of the planner. An update is usually one data file with the pages, which the app loads
 // instead of its own. No installer and no new program runs, so Windows has nothing to block or ask about.
-// Only a change of the app itself needs the installer, which then runs without any questions.
+// Only a change of the app itself needs a new program: the installer on Windows, which then runs without any
+// questions, or the new AppImage on Linux, which takes the place of the old one.
 use crate::{pages::Pages, players, window, Folder};
 use base64::Engine;
 use bytes::Bytes;
@@ -56,6 +57,7 @@ struct Latest {
     #[serde(flatten)]
     pages: Package,
     installer: Option<Package>,
+    appimage: Option<Package>, // Added once Linux is built too, which is a few minutes later.
 }
 
 #[derive(Clone, Deserialize)]
@@ -70,7 +72,7 @@ pub struct Updater {
     status: Mutex<Status>,
     pages: Mutex<Pages>,
     /// Set if the version that is ready changes the app itself.
-    installer: Mutex<Option<Package>>,
+    program: Mutex<Option<Package>>,
     running: tokio::sync::Mutex<()>,
 }
 
@@ -153,7 +155,7 @@ pub fn start(folder: &Folder, installed: String) -> Updater {
         progress: 0,
         back: false,
     };
-    Updater { installed, status: Mutex::new(status), pages: Mutex::new(pages), installer: Default::default(), running: Default::default() }
+    Updater { installed, status: Mutex::new(status), pages: Mutex::new(pages), program: Default::default(), running: Default::default() }
 }
 
 /// Everything but the version in use. Windows keeps a file that is still being read; the next start removes it.
@@ -211,7 +213,7 @@ async fn download(app: &AppHandle, package: &Package) -> Result<Bytes, String> {
 async fn check(app: &AppHandle) -> Result<(), String> {
     set(app, |status| status.status = "checking");
     let latest: Latest = fetch(app, "update.json").await?.json().await.map_err(|error| error.to_string())?;
-    let files = [Some(&latest.pages), latest.installer.as_ref()];
+    let files = [Some(&latest.pages), latest.installer.as_ref(), latest.appimage.as_ref()];
     if parse(&latest.version).is_none() || files.iter().flatten().any(|package| package.file.contains(['/', '\\'])) {
         return Err("update.json is not valid".into());
     }
@@ -235,17 +237,23 @@ async fn check(app: &AppHandle) -> Result<(), String> {
     // A change of the app itself is part of the .exe, so that rare update does need the installer. So does
     // going back to before the installed version.
     if latest.native.to_string() != NATIVE || compare(&updater.installed, &latest.version).is_gt() {
-        // If it ran before and this is still the old version, something on this PC stops it. The user can then
-        // download it from the browser.
+        let appimage = env::var_os("APPIMAGE").is_some();
+        if appimage && latest.appimage.is_none() {
+            set(app, |status| status.status = "latest"); // It is not out for Linux yet.
+            return Ok(());
+        }
+        // If it was installed before and this is still the old version, something on this PC stops it. The user can
+        // then download it from the browser.
         let tried = folder.read_json(SETTINGS).is_some_and(|settings| settings["tried"] == latest.version.as_str());
-        let installer = latest.installer.filter(|_| cfg!(windows) && !tried);
-        let ready = if installer.is_some() { "ready" } else { "installer" };
-        *updater.installer.lock().unwrap() = installer;
+        let program = if cfg!(windows) { latest.installer } else { latest.appimage.filter(|_| appimage) };
+        let program = program.filter(|_| !tried);
+        let ready = if program.is_some() { "ready" } else { "installer" };
+        *updater.program.lock().unwrap() = program;
         write_settings(app, settings);
         set(app, |status| (status.status, status.version, status.back) = (ready, Some(latest.version), back));
         return Ok(());
     }
-    *updater.installer.lock().unwrap() = None;
+    *updater.program.lock().unwrap() = None;
     let file = pack(&folder, &latest.version);
     if latest.version != updater.installed && !file.exists() {
         let version = latest.version.clone();
@@ -290,19 +298,44 @@ pub fn update_state(updater: State<Updater>) -> Status {
 }
 
 /// Runs the installer, which waits for the app to close and then starts the new version.
-async fn run_installer(app: &AppHandle, package: &Package, version: &str) -> Result<(), String> {
-    set(app, |status| (status.status, status.progress) = ("downloading", 0));
-    let data = download(app, package).await?;
+#[cfg(windows)]
+fn replace_program(app: &AppHandle, data: &[u8]) -> std::io::Result<()> {
     let folder = app.state::<Folder>().file("updates"); // The next start empties it.
     let file = folder.join("setup.exe");
-    fs::create_dir_all(&folder).and_then(|_| fs::write(&file, &data)).map_err(|error| error.to_string())?;
-    write_settings(app, json!({ "tried": version }));
+    fs::create_dir_all(&folder)?;
+    fs::write(&file, data)?;
     let mut installer = Command::new(file);
     installer.args(["/S", "/UPDATE", "/R"]);
     if env::args().len() > 1 {
         installer.arg("/ARGS").args(env::args().skip(1)); // Start it again in the same way. Has to be the last one.
     }
-    installer.spawn().map_err(|error| error.to_string())?;
+    installer.spawn().map(drop)
+}
+
+/// Puts the new AppImage in the place of this one, and starts it once the app is closed.
+#[cfg(not(windows))]
+fn replace_program(_: &AppHandle, data: &[u8]) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let file = PathBuf::from(env::var_os("APPIMAGE").ok_or(std::io::ErrorKind::NotFound)?);
+    let part = file.with_extension("part");
+    fs::write(&part, data)?;
+    fs::set_permissions(&part, fs::Permissions::from_mode(0o755))?;
+    fs::rename(&part, &file)?;
+    // Only one planner can run at a time, so the new one has to wait for the end of this one.
+    let mut start = Command::new("sh");
+    start.args(["-c", r#"while kill -0 "$0" 2>/dev/null; do sleep 0.1; done; exec "$@""#, &std::process::id().to_string()]);
+    start.arg(file).args(env::args().skip(1));
+    for name in ["APPIMAGE", "APPDIR", "ARGV0", "OWD"] {
+        start.env_remove(name); // These describe the old AppImage.
+    }
+    start.spawn().map(drop)
+}
+
+async fn install_program(app: &AppHandle, package: &Package, version: &str) -> Result<(), String> {
+    set(app, |status| (status.status, status.progress) = ("downloading", 0));
+    let data = download(app, package).await?;
+    write_settings(app, json!({ "tried": version }));
+    replace_program(app, &data).map_err(|error| error.to_string())?;
     // Closed like the user would do it, so that everything is saved.
     if let Some(planner) = window::planner(app) {
         let _ = planner.close();
@@ -326,11 +359,11 @@ pub async fn update_install(app: AppHandle) -> Result<(), String> {
         return app.opener().open_url(page, None::<&str>).map_err(|error| error.to_string());
     }
     let (Some(version), "ready") = (status.version, status.status) else { return Ok(()) };
-    let installer = updater.installer.lock().unwrap().clone();
-    if let Some(package) = installer {
+    let program = updater.program.lock().unwrap().clone();
+    if let Some(package) = program {
         let _guard = updater.running.lock().await;
-        if let Err(error) = run_installer(&app, &package, &version).await {
-            eprintln!("The installer does not run: {error}");
+        if let Err(error) = install_program(&app, &package, &version).await {
+            eprintln!("The new version is not installed: {error}");
             set(&app, |status| status.status = "installer");
         }
         return Ok(());

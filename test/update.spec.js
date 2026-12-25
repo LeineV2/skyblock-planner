@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { EXE, connect, launch } = require('./app.js');
-const makeUpdate = require('../scripts/make-update.js');
+const { makeUpdate } = require('../scripts/make-update.js');
 
 const NEW = '99.0.0';
 const ACTIONS = '99.0.1'; // The newest Actions build, which is not released yet.
