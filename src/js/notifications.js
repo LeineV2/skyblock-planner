@@ -40,6 +40,7 @@
     state.notifications = { ...settings(), ...values };
     save();
     check();
+    itemValues.refresh(); // Price alerts follow the main switch and its sound.
   }
 
   const isOn = (name) => settings().events[name] ?? !QUIET.includes(name);
@@ -131,7 +132,7 @@
   function draw() {
     const { on, sound, lead } = settings();
     const head = el('header', 'hero');
-    head.append(el('h1', '', 'Notifications'), el('p', '', 'A pop-up on top of the game before an event starts. Turn each one on or off.'));
+    head.append(el('h1', '', 'Notifications'), el('p', '', 'A pop-up on top of the game before an event starts. Turn each one on or off. Price alerts are set in the item value tracker.'));
 
     const general = el('section', 'panel notify-general');
     const main = toggle(el('strong', '', 'Notifications'), on, (value) => {

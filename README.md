@@ -56,7 +56,8 @@ Lists follow the progression path: what you can get early comes first, and an up
 
 Right-click any item in the planner and choose **Track value**. The tracker shows its live Bazaar and Auction House prices from [Hypixel's public API](https://api.hypixel.net/), which has new Bazaar prices every 20 seconds and new auctions every minute.
 
-- Live prices only load while the tracker is open, because the Auction House alone is about 60 MB. The app reads all of it when you open the tracker and every 10 minutes after that, and only the changes in between.
+- **Price alert:** type a value on an item's card, like `1.5m`, choose the price to watch and click **Set**. A pop-up shows once when the price reaches it, from above or below. The planner has to be open, but it can be minimized. The main switch and the sound under **Notifications** count for these too.
+- Live prices only load while the tracker is open or an alert is waiting, because the Auction House alone is about 60 MB. For alerts alone, the Bazaar loads once a minute, and the whole Auction House once an hour with only the changes in between. The app reads all of it when you open the tracker and every 10 minutes after that, and only the changes in between.
 - Hypixel only publishes the auction sales of the last minute. "Sold for" therefore covers the sales of the last 7 days that happened while the app was open.
 
 ## Museum

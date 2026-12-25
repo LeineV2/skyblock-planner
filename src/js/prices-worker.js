@@ -1,10 +1,14 @@
 // Fetches live prices from Hypixel's public API, away from the page so that it never stutters.
-// The page sends { bazaar, auctions, sales }: which of the three to keep up to date.
+// The page sends { bazaar, auctions, sales, live }: which of the three to keep up to date, and whether someone is
+// looking at them. If not, they are only for the price alerts, and loading less is worth more than the last few seconds.
 const API = 'https://api.hypixel.net/v2/skyblock/';
 const SWEEP_EVERY = 10 * 60_000; // Cancelled auctions only show by their absence, so read the whole list again now and then.
+const SWEEP_UNSEEN = 60 * 60_000;
+const BAZAAR_UNSEEN = 60_000;
 const PARALLEL = 6;
 const PET_TIERS = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'];
 
+let live = false;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function get(path) {
@@ -148,7 +152,7 @@ async function updateAuctions() {
   const { lastUpdated, totalPages } = page;
   if (lastUpdated === auctionsAt) return lastUpdated;
 
-  if (Date.now() - sweptAt > SWEEP_EVERY) {
+  if (Date.now() - sweptAt > (live ? SWEEP_EVERY : SWEEP_UNSEEN)) {
     await sweep(page);
   } else {
     // The list starts with the latest changes, so read on only until it reaches what is known already.
@@ -201,7 +205,7 @@ async function updateSales() {
 
 // ---- Fetch each one right after Hypixel has made a new version ----
 
-function keepUpdated(name, update, period, delay) {
+function keepUpdated(name, update, period, delay, unseen = 0) {
   let on = false;
   let running = false;
   let wake = () => {};
@@ -214,6 +218,7 @@ function keepUpdated(name, update, period, delay) {
         postMessage({ type: 'ok', name });
         // A wrong PC clock gives an impossible age. Then simply wait one period.
         pause = age < 0 || age > 3 * period ? period : Math.max(3000, period + delay - age);
+        if (!live) pause = Math.max(pause, unseen);
       } catch (error) {
         console.warn(`No new ${name} prices:`, error);
         postMessage({ type: 'failed', name });
@@ -222,8 +227,11 @@ function keepUpdated(name, update, period, delay) {
     }
     running = false;
   }
-  return (wanted) => {
-    if (wanted === on) return;
+  return (wanted, now) => {
+    if (wanted === on) {
+      if (now) wake();
+      return;
+    }
     on = wanted;
     if (!on) wake();
     else if (!running) run();
@@ -231,11 +239,13 @@ function keepUpdated(name, update, period, delay) {
 }
 
 const loops = {
-  bazaar: keepUpdated('bazaar', updateBazaar, 20_000, 2000),
+  bazaar: keepUpdated('bazaar', updateBazaar, 20_000, 2000, BAZAAR_UNSEEN),
   sales: keepUpdated('sales', updateSales, 60_000, 12_000),
   auctions: keepUpdated('auctions', updateAuctions, 60_000, 12_000),
 };
 
 onmessage = ({ data }) => {
-  for (const [name, set] of Object.entries(loops)) set(data[name]);
+  const opened = data.live && !live; // Don't make someone who just opened the page wait for the slower pace to end.
+  live = data.live;
+  for (const [name, set] of Object.entries(loops)) set(data[name], opened);
 };
