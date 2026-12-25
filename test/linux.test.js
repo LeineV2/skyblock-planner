@@ -241,3 +241,76 @@ test('one click updates the pages, and also the app itself', async (t) => {
   assert.ok(running().length, 'The new app did not stay open');
   for (const id of running()) process.kill(Number(id));
 });
+
+test('installed by install-linux.sh, it runs on the system WebKit, also after an update of the app itself', { skip: !EXE.endsWith('.AppImage') && 'needs an AppImage' }, async (t) => {
+  const home = path.join(work, 'home');
+  const apps = path.join(home, 'Applications');
+  const appimage = path.join(apps, 'SkyBlock-Planner.AppImage');
+  const program = path.join(apps, 'SkyBlock-Planner', 'sky-block-planner');
+  const start = path.join(apps, 'SkyBlock-Planner', 'start');
+  const NEW = '99.0.1';
+  const feed = path.join(work, 'feed-system');
+  const next = Buffer.concat([fs.readFileSync(EXE), Buffer.from('!')]); // One more byte, so that it can be told apart.
+  fs.mkdirSync(feed);
+  fs.writeFileSync(path.join(feed, 'new.AppImage'), next);
+  await new Promise((done) => spawn(EXE, [`--export-pages=${path.join(feed, 'pages.zip')}`]).once('exit', done));
+  makeUpdate(path.join(feed, 'pages.zip'), NEW, feed);
+  // The release and this repository, as install-linux.sh and the app download from them.
+  const files = {
+    '/releases/latest/download/SkyBlock-Planner-x86_64.AppImage': EXE,
+    '/raw/main/src-tauri/icons/icon.png': path.join(__dirname, '..', 'src-tauri', 'icons', 'icon.png'),
+  };
+  const server = http.createServer((request, response) => {
+    const name = path.basename(request.url);
+    if (name === 'update.json') {
+      const update = JSON.parse(fs.readFileSync(path.join(feed, name)));
+      return response.end(JSON.stringify({ ...update, native: 999, appimage: describeFile('new.AppImage', next) }));
+    }
+    const file = files[request.url] || path.join(feed, name);
+    fs.createReadStream(file).on('error', () => response.writeHead(404).end()).pipe(response);
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const address = `http://127.0.0.1:${server.address().port}`;
+
+  const installer = spawn('sh', [path.join(__dirname, '..', 'scripts', 'install-linux.sh')], {
+    env: { ...process.env, HOME: home, XDG_DATA_HOME: path.join(home, '.local', 'share'), PLANNER_REPO: address },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  assert.equal(await new Promise((done) => installer.once('exit', done)), 0);
+  const entry = fs.readFileSync(path.join(home, '.local', 'share', 'applications', 'skyblock-planner.desktop'), 'utf8');
+  assert.ok(entry.includes(`Exec="${start}" %U`), entry);
+
+  const profile = path.join(work, 'system');
+  // The planner processes of this profile that run the program on the system's WebKit, and not on the AppImage's.
+  const onSystem = () => fs.readdirSync('/proc').filter((id) => /^\d+$/.test(id)).filter((id) => {
+    try {
+      return fs.readlinkSync(`/proc/${id}/exe`) === program
+        && fs.readFileSync(`/proc/${id}/cmdline`, 'utf8').includes(`--user-data-dir=${profile}`)
+        && fs.readFileSync(`/proc/${id}/environ`, 'utf8').includes(`APPIMAGE=${appimage}`)
+        && /\/usr\/\S*libwebkit2gtk-4\.1/.test(fs.readFileSync(`/proc/${id}/maps`, 'utf8'))
+        && !fs.readFileSync(`/proc/${id}/maps`, 'utf8').includes('/.mount_');
+    } catch {
+      return false;
+    }
+  });
+  // Also when it fails: an app that started again by itself would keep the tests from ending.
+  t.after(() => {
+    for (const id of fs.readdirSync('/proc').filter((id) => /^\d+$/.test(id))) {
+      try {
+        if (fs.readFileSync(`/proc/${id}/cmdline`, 'utf8').includes(`--user-data-dir=${profile}`)) process.kill(Number(id));
+      } catch {}
+    }
+    server.closeAllConnections();
+    server.close();
+  });
+  const app = await launch(t, profile, { PLANNER_UPDATE_URL: `${address}/` }, start);
+  assert.ok(onSystem().length, 'The app does not run on the system WebKit');
+  await app.text('#updateButton', `Update to ${NEW}`);
+  await app.click('#updateButton');
+  await until('the new AppImage', async () => fs.statSync(appimage).size === next.length, 60_000);
+  await until('the old app to end', async () => !(await app.windows().catch(() => [])).length);
+  // The new one starts by itself through the start file, which takes the new program out of the AppImage.
+  await until('the new app on the system WebKit', async () => onSystem().length, 60_000);
+  await wait(3000);
+  assert.ok(onSystem().length, 'The new app did not stay open');
+});

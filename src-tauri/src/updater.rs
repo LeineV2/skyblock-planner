@@ -322,10 +322,12 @@ fn replace_program(_: &AppHandle, data: &[u8]) -> std::io::Result<()> {
     fs::set_permissions(&part, fs::Permissions::from_mode(0o755))?;
     fs::rename(&part, &file)?;
     // Only one planner can run at a time, so the new one has to wait for the end of this one.
+    // install-linux.sh can start the app through a file of its own, which then runs it on the system's WebKit.
+    let again = env::var_os("PLANNER_LAUNCHER").map_or(file, PathBuf::from);
     let mut start = Command::new("sh");
     start.args(["-c", r#"while kill -0 "$0" 2>/dev/null; do sleep 0.1; done; exec "$@""#, &std::process::id().to_string()]);
-    start.arg(file).args(env::args().skip(1));
-    for name in ["APPIMAGE", "APPDIR", "ARGV0", "OWD"] {
+    start.arg(again).args(env::args().skip(1));
+    for name in ["APPIMAGE", "APPDIR", "ARGV0", "OWD", "PLANNER_LAUNCHER"] {
         start.env_remove(name); // These describe the old AppImage.
     }
     start.spawn().map(drop)

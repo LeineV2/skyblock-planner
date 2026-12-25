@@ -7,7 +7,7 @@ A Hypixel SkyBlock planner for Windows 11: recipes, skills, Slayers, dungeons, H
 1. Download `SkyBlock-Planner-Setup-….exe` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest).
 2. Run it. The installer isn't code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
-**On Linux (x86_64):** download `install-linux.sh` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest) and run `sh install-linux.sh`. It puts the app in `~/Applications` and adds it to your app launcher. `sh install-linux.sh --uninstall` removes the app and keeps your progress. The AppImage itself is in the release too, as `SkyBlock-Planner-x86_64.AppImage`. AppImages need FUSE (the `fuse2` or `libfuse2` package).
+**On Linux (x86_64):** download `install-linux.sh` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest) and run `sh install-linux.sh`. It puts the app in `~/Applications` and adds it to your app launcher. If your system has WebKitGTK (`libwebkit2gtk-4.1`), the app runs on it instead of the older one inside the AppImage, which draws far fewer frames on some PCs; `sh install-linux.sh --appimage` keeps the AppImage's own. Sounds then need your system's GStreamer good plugins. `sh install-linux.sh --uninstall` removes the app and keeps your progress. The AppImage itself is in the release too, as `SkyBlock-Planner-x86_64.AppImage`. AppImages need FUSE (the `fuse2` or `libfuse2` package).
 
 **Coming from the HTML version?** Click **Export backup** there, then **Import backup** in the settings menu at the top right of the app.
 
