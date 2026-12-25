@@ -101,59 +101,8 @@ pub fn save_memory(app: &AppHandle, on: bool) {
 #[cfg(not(windows))]
 pub fn save_memory(_: &AppHandle, _: bool) {}
 
-/// Blurs what is behind the window, like frosted glass, and rounds its corners. Windows has no documented way to do
-/// this that also works while another window is in use, but its own taskbar and many apps rely on this one.
-#[cfg(windows)]
-fn blur(window: &WebviewWindow, on: bool) {
-    use std::ffi::c_void;
-    use windows::{
-        core::{s, BOOL},
-        Win32::{
-            Foundation::HWND,
-            Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DEFAULT, DWMWCP_ROUND},
-            System::LibraryLoader::{GetModuleHandleA, GetProcAddress},
-        },
-    };
-    #[repr(C)]
-    struct Accent {
-        state: u32,
-        flags: u32,
-        color: u32,
-        animation: u32,
-    }
-    #[repr(C)]
-    struct Attribute {
-        kind: u32,
-        data: *mut c_void,
-        size: usize,
-    }
-    let Ok(hwnd) = window.hwnd() else { return };
-    let (mut state, mut flags, mut color) = (if on { 4 } else { 0 }, 0, 0x01000000);
-    if let Ok(test) = std::env::var("MEASURE_ACCENT") {
-        let parts: Vec<u32> = test.split(',').map(|part| u32::from_str_radix(part, 16).unwrap()).collect();
-        if on {
-            (state, flags, color) = (parts[0], parts[1], parts[2]);
-        }
-    }
-    let mut accent = Accent { state, flags, color, animation: 0 };
-    let mut attribute = Attribute { kind: 19, data: (&raw mut accent).cast(), size: size_of::<Accent>() };
-    unsafe {
-        let set = GetModuleHandleA(s!("user32.dll")).ok().and_then(|user| GetProcAddress(user, s!("SetWindowCompositionAttribute")));
-        if let Some(set) = set {
-            let set: unsafe extern "system" fn(HWND, *mut Attribute) -> BOOL = std::mem::transmute(set);
-            let _ = set(hwnd, &mut attribute);
-        }
-        let corners = if on { DWMWCP_ROUND } else { DWMWCP_DEFAULT };
-        let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const corners).cast(), size_of_val(&corners) as u32);
-    }
-}
-
-#[cfg(not(windows))]
-fn blur(_: &WebviewWindow, _: bool) {}
-
 #[tauri::command]
 pub fn window_glass(app: AppHandle, window: WebviewWindow, on: bool) {
-    blur(&window, on);
     if window.label() != LABEL || window.is_decorated().is_ok_and(|decorated| decorated != on) {
         return;
     }

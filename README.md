@@ -7,7 +7,7 @@ A Hypixel SkyBlock planner for Windows 11: recipes, skills, Slayers, dungeons, H
 1. Download `SkyBlock-Planner-Setup-….exe` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest).
 2. Run it. The installer isn't code-signed, so Windows may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
-**On Linux (x86_64):** download `install-linux.sh` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest) and run `sh install-linux.sh`. It puts the app in `~/Applications` and adds it to your app launcher. Run it again whenever the app asks for a new download. `sh install-linux.sh --uninstall` removes the app and keeps your progress. The AppImage itself is in the release too, as `SkyBlock-Planner-x86_64.AppImage`. AppImages need FUSE (the `fuse2` or `libfuse2` package).
+**On Linux (x86_64):** download `install-linux.sh` from the [latest release](https://github.com/verplent/skyblock-planner/releases/latest) and run `sh install-linux.sh`. It puts the app in `~/Applications` and adds it to your app launcher. `sh install-linux.sh --uninstall` removes the app and keeps your progress. The AppImage itself is in the release too, as `SkyBlock-Planner-x86_64.AppImage`. AppImages need FUSE (the `fuse2` or `libfuse2` package).
 
 **Coming from the HTML version?** Click **Export backup** there, then **Import backup** in the settings menu at the top right of the app.
 
@@ -17,13 +17,13 @@ The app looks for a new version each time it starts and downloads it in the back
 
 To get changes before they are released, turn on **Update to Actions builds instead of releases** in the settings menu. The app then follows the newest build of this repository's own branches that passed its tests in [GitHub Actions](https://github.com/verplent/skyblock-planner/actions), which can contain unfinished work. Builds of pull requests from forks are never offered. Turn it off to go back to the latest release.
 
-A rare update changes the app itself and not only its pages. The button then also runs the installer, and the planner closes and starts again by itself. If something on your PC stops the installer, the button says **Download …** afterwards and opens the download page. On Linux it always does that: run `install-linux.sh` again.
+A rare update changes the app itself and not only its pages. The button then also runs the installer, and the planner closes and starts again by itself. If something on your PC stops the installer, the button says **Download …** afterwards and opens the download page. On Linux the button replaces the AppImage in the same way. Versions up to 9.0.95 can't do that yet: run `install-linux.sh` once more there.
 
 **Coming from version 9.0?** Those versions ran on Electron. Install the latest release once by hand. It replaces the old app and takes over your progress, settings and API key at its first start. On Linux it takes over the progress and settings, and the API key has to be entered again.
 
 ## Themes
 
-The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass makes the whole window see-through, so your wallpaper and whatever else is behind the planner shows. Its **Opacity** slider goes from almost clear to solid. The **color wheel** below it sets the color of the glass: around the wheel for the color, further out for a stronger one.
+The settings menu has three themes: **Ember**, **Burgundy** and **Glass**. Glass makes the whole window see-through, so your wallpaper and whatever else is behind the planner shows. Its **Opacity** slider goes from almost clear to solid. What is behind the window is not blurred, only what is behind the menus in the planner. The **color wheel** below it sets the color of the glass: around the wheel for the color, further out for a stronger one.
 
 - What is behind the window can't be blurred.
 - A glass window has no Windows title bar. Drag it by the bar at the top.
@@ -124,9 +124,11 @@ npm run dist
 npm test
 ```
 
+On Linux, `xvfb-run -a dbus-run-session npm run test:linux` starts and uses the real app. It needs the packages `webkit2gtk-driver` and `xvfb`, and a build from `npm run dist -- --no-bundle`. GitHub runs it on the AppImage with every build.
+
 Every change that reaches `main` is built, tested on Windows and published as a new release, which installed apps then pick up. The last part of the version number goes up by itself. Change the first two parts in `package.json`.
 
-Installed apps only load new pages (`src`), without an installer. If you change `src-tauri` in a way that the pages depend on, or that users need, raise `native` in `package.json` by one. The update button then runs the installer on Windows, and opens the download page on Linux.
+Installed apps only load new pages (`src`), without an installer. If you change `src-tauri` in a way that the pages depend on, or that users need, raise `native` in `package.json` by one. The update button then runs the installer on Windows, and replaces the AppImage on Linux.
 
 ## License
 
